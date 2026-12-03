@@ -533,6 +533,7 @@ var Interior = (function () {
 
   return {
     register: register,
+    has: function (name) { return !!rooms[name]; },
     isBlocked: isBlocked,
     isExit: isExit,
     talkTarget: talkTarget,

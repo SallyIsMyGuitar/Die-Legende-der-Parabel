@@ -798,6 +798,8 @@ var Enemies = (function () {
   // Alle Gegner der Raeume eines Dungeons kehren zurueck (neuer Versuch,
   // neue Zahlen); Bosse und Bodenraetsel bleiben, wie sie sind.
   function clearScreens(rooms) {
+    // nicht eingesammelte Herzen dieser Raeume verschwinden
+    drops = drops.filter(function (h) { return (rooms || []).indexOf(h.screen) < 0; });
     (rooms || []).forEach(function (room) {
       for (var i = 0; i < enemies.length; i++) {
         var e = enemies[i];
@@ -916,13 +918,9 @@ var Enemies = (function () {
     return list;
   }
 
-  function draw(r, time, screen) {
-    actors(r, time, screen).forEach(function (ac) { ac.draw(); });
-  }
 
   return {
     update: update,
-    draw: draw,
     actors: actors,
     defeat: defeat,
     DEFEAT_TIME: DEFEAT_TIME,

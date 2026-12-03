@@ -637,6 +637,8 @@ var World = (function () {
 
   function setScreen(name) { current = name; }
   function getScreen() { return current; }
+  // Gibt es diesen Bildschirm (Oberwelt oder Innenraum)? Zum Pruefen von Staenden.
+  function hasScreen(name) { return !!states[name] || Interior.has(name); }
 
   // Schild/Steintafel zur Laufzeit in einen Bildschirm einfügen (vor dem
   // ersten Betreten, damit es mitgebacken wird)
@@ -1756,6 +1758,7 @@ var World = (function () {
     talkTarget: talkTarget,
     setScreen: setScreen,
     getScreen: getScreen,
+    hasScreen: hasScreen,
     addNpc: addNpc,
     isOutdoor: isOutdoor,
     setDoorOpen: setDoorOpen,

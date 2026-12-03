@@ -7,6 +7,7 @@ var CodePanel = (function () {
   'use strict';
 
   var el, out, inp, msg;
+  var screenOk = null;   // Pruefung des Rastorts (von main.js uebergeben)
 
   function init() {
     el = document.getElementById('code-panel');
@@ -18,7 +19,8 @@ var CodePanel = (function () {
     document.getElementById('code-apply').addEventListener('click', apply);
   }
 
-  function open(state) {
+  function open(state, check) {
+    screenOk = check || null;
     out.value = Save.code(state);
     inp.value = '';
     setMsg('');
@@ -59,8 +61,18 @@ var CodePanel = (function () {
       inp.classList.add('error');
       return;
     }
+    // Form und Rastort pruefen; der vorhandene Stand bleibt sonst unveraendert
+    if (!Save.valid(st, screenOk || function (n) { return n === 'schulhof' || World.hasScreen(n); })) {
+      setMsg('Der Code ist unvollstaendig oder passt nicht zu diesem Spiel.');
+      inp.classList.add('error');
+      return;
+    }
     inp.classList.remove('error');
-    Save.write(st);
+    if (!Save.write(st)) {
+      setMsg('Speichern nicht moeglich (der Browser blockiert den Speicher). Der alte Stand bleibt.');
+      inp.classList.add('error');
+      return;
+    }
     location.reload();
   }
 

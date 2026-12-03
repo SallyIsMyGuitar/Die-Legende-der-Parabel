@@ -46,6 +46,26 @@ var Save = (function () {
     return 'LDP1-' + btoa(unescape(encodeURIComponent(JSON.stringify(st))));
   }
 
+  // Form eines Spielstands pruefen, bevor er uebernommen wird. Fehlende
+  // Felder sind erlaubt (aeltere Staende), falsche Typen nicht. Ob der
+  // Rastort existiert, prueft main.js (screenOk), da nur dort die Welt bekannt ist.
+  function valid(st, screenOk) {
+    if (!st || typeof st !== 'object' || Array.isArray(st)) return false;
+    function isObj(v) { return v === undefined || (v && typeof v === 'object' && !Array.isArray(v)); }
+    function isNum(v) { return typeof v === 'number' && isFinite(v); }
+    if (st.rest !== undefined) {
+      var r = st.rest;
+      if (!r || typeof r !== 'object' || typeof r.screen !== 'string') return false;
+      if (!isNum(r.x) || !isNum(r.y)) return false;
+      if (screenOk && !screenOk(r.screen)) return false;
+    }
+    if (!isObj(st.stats) || !isObj(st.bosses) || !isObj(st.chests) || !isObj(st.repeats)) return false;
+    if (st.bossIntro !== undefined && typeof st.bossIntro !== 'boolean' && !isObj(st.bossIntro)) return false;
+    if (st.defeated !== undefined && !Array.isArray(st.defeated)) return false;
+    if (st.wappen !== undefined && !isNum(st.wappen)) return false;
+    return true;
+  }
+
   function parseCode(text) {
     try {
       var t = String(text || '').replace(/\s+/g, '');
@@ -58,5 +78,5 @@ var Save = (function () {
     }
   }
 
-  return { write: write, read: read, clear: clear, code: code, parseCode: parseCode };
+  return { write: write, read: read, clear: clear, code: code, parseCode: parseCode, valid: valid };
 })();

@@ -71,6 +71,10 @@
 
   function saveGame() { Save.write(collectState()); }
 
+  // Rastort bekannt? ('schulhof' ist ein alter Name und wird beim Laden umgesetzt)
+  function screenOk(name) { return name === 'schulhof' || World.hasScreen(name); }
+  function stateOk(st) { return Save.valid(st, screenOk); }
+
   // Gespeicherten Stand uebernehmen; Start an der letzten Rastquelle
   function applyState(st) {
     if (st.rest && st.rest.screen) lastRest = st.rest;
@@ -131,7 +135,7 @@
         'Mit A hier den Spielstand-Code zeigen.'
       ];
     }, function () {
-      CodePanel.open(collectState());
+      CodePanel.open(collectState(), screenOk);
     });
   }
 
@@ -277,7 +281,6 @@
     if (TaskUi.isActive() || Dialog.isActive() || seq) return;
     var tx = (Player.getX() + 8) >> 4;
     var ty = (Player.getY() + 8) >> 4;
-    if (tx === null) return;
     if (lastPlateTile === tx + ',' + ty) return;   // steht noch auf derselben Platte
     var x = Platten.plateAt(tx, ty);
     if (x === null) { lastPlateTile = null; return; }   // neben den Platten merken
@@ -392,7 +395,7 @@
       onWin: function () { finaleDone = true; }
     }
   };
-  var bossAttempts = 1;    // Versuche an der aktuellen Boss-Aufgabe
+  var bossAttempts = {};   // Versuche je Boss-Raum und Aufgabe (Schluessel 'raum:index')
   var wappens = 0;         // gesammelte Wappen (fuer den Abspann)
   var finaleTalkPending = false;   // Siegdialog des Grafen ist zu: Abspann starten
 
@@ -459,10 +462,14 @@
       graph: def.graph,
       graphFix: def.graphFix
     };
+    // Versuchszaehler je Boss und Aufgabe (Hinweis ab dem 2. Versuch an derselben Aufgabe)
+    var akey = room + ':' + boss.index();
+    var attemptNow = bossAttempts[akey] || 1;
     TaskUi.openFixed(task, function (solved, errors) {
       if (solved) stats.right++; else stats.wrong++;
+      saveGame();   // Statistik sofort sichern (der Sieg speichert unten nochmals)
       if (solved) {
-        bossAttempts = 1;
+        delete bossAttempts[akey];
         if (boss.damage() > 0) {
           // naechste feste Aufgabe nach kurzem Durchatmen
           run([{ dur: 0.5 }, { dur: 0, end: function () { startBossTask(); } }]);
@@ -480,10 +487,10 @@
           ]);
         }
       } else {
-        bossAttempts++;                     // gleiche Aufgabe kommt wieder
+        bossAttempts[akey] = attemptNow + 1;   // gleiche Aufgabe kommt wieder
         hurt({ x: boss.def.x, y: boss.def.y });   // Rueckstoss vom Boss weg
       }
-    }, { boss: true, attempt: bossAttempts });
+    }, { boss: true, attempt: attemptNow });
   }
 
   // --- Wiederholungsmodus (Schritt 3) --------------------------------------
@@ -577,6 +584,7 @@
         }
       } else {
         stats.wrong++;
+        saveGame();   // Fehlerstatistik sofort sichern
         hurt(enemy);
       }
     }, Enemies.contextOf(enemy), { attempt: attempt });   // Kontext aus dem Tipp des NPCs
@@ -597,7 +605,7 @@
 
   // --- R\u00e4tsel-Truhe an der Ruine: Belohnung ist das Schwert --------------
   // Je Bildschirm: Aufgabentyp der dortigen Rätsel-Truhe (Belohnung: Schwert)
-  var CHEST_TYPE = { ruine: 'verschiebung', klippen: 'scheitelAllgemein' };
+  var CHEST_TYPE = { ruine: 'verschiebung', klippen: 'scheitelAllgemein', oase: 'nullstellenSF' };
   var chestDone = {};       // Bildschirm -> Truhe ist nach dem Raetsel leer
   var chestAttempts = {};  // Bildschirm -> Versuche am Raetsel (Hinweis ab dem 2., Loesung im 3.)
   var chestSword = null;   // aufsteigendes Schwert ueber der Truhe: { x, y, p }
@@ -613,7 +621,7 @@
       var pos = World.chestPos();
       if (!solved) {
         if (errors === 0) chestAttempts[screen]--;   // mit B abgebrochen: zaehlt nicht
-        else { stats.wrong++; hurt(pos); }            // falsch: Herz weg wie im Kampf
+        else { stats.wrong++; saveGame(); hurt(pos); }            // falsch: Herz weg wie im Kampf
         return;                                       // Truhe bleibt, spaeter neuer Versuch
       }
       stats.right++;
@@ -715,6 +723,7 @@
   // --- Titelbild: Neues Spiel oder Weiterspielen ---------------------------
   // phase 'menu' | 'confirm' (Spielstand wirklich löschen?) | null = Spiel läuft
   var saved = Save.read();
+  if (saved && !stateOk(saved)) saved = null;   // ungueltiger Stand: wie 'kein Spielstand', aber nicht loeschen
   var title = { phase: 'menu' };
 
   function updateTitle() {
@@ -728,7 +737,7 @@
       }
     } else if (title.phase === 'confirm') {
       if (Input.pressed('a')) {
-        Save.clear();      // neu beginnen: Start im Elternhaus
+        Save.clear();      // neu beginnen: Start im Elternhaus (bewusst, mit Rueckfrage)
         saved = null;
         title = null;
         startMama();       // Gespräch mit Mama startet automatisch
