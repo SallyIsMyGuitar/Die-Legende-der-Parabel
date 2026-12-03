@@ -228,10 +228,11 @@ var TaskUi = (function () {
       return;
     }
     for (var i = 0; i < values.length; i++) {
-      if (values[i] === '' || values[i] === '-' || values[i] === ',') return;
+      // Unvollständige Zahlen können vor dem Prüfen ergänzt werden.
+      if (!/^-?(?:[0-9]+(?:,[0-9])?|,[0-9])$/.test(values[i])) return;
     }
     for (var j = 0; j < values.length; j++) {
-      var eingabe = parseFloat(values[j].replace(',', '.'));
+      var eingabe = Number(values[j].replace(',', '.'));
       if (Math.abs(eingabe - task.loesung[j]) > 1e-6) {
         onWrong();
         return;
@@ -262,7 +263,7 @@ var TaskUi = (function () {
 
   // --- Tastatur (Ziffern direkt, A = pruefen, B = abbrechen) ---------------
   function onKeyDown(e) {
-    if (!active || phase !== 'input' || task.graph) return;
+    if (!active || phase !== 'input' || task.graph || task.auswahl) return;
     // Liegt das Merkbuch über der Aufgabe, gehen Ziffern nicht in die verdeckte Box
     if (Merkbuch.isActive()) return;
     if (e.key >= '0' && e.key <= '9') { typeChar(e.key); e.preventDefault(); }
