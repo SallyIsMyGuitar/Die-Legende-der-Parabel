@@ -69,11 +69,36 @@
     };
   }
 
-  function saveGame() { Save.write(collectState()); }
+  // Automatisch speichern. Scheitert das Schreiben (Speicher blockiert oder
+  // voll), erscheint einmal ein Hinweis mit dem Spielstand-Code zum Sichern.
+  // Gelingt das Speichern spaeter wieder, wird bei einem neuen Fehler erneut gewarnt.
+  var saveWarned = false;
+  function saveGame() {
+    var st = collectState();
+    if (Save.write(st)) { saveWarned = false; return; }
+    if (saveWarned) return;
+    saveWarned = true;
+    CodePanel.open(st, importOk, true);
+  }
 
   // Rastort bekannt? ('schulhof' ist ein alter Name und wird beim Laden umgesetzt)
   function screenOk(name) { return name === 'schulhof' || World.hasScreen(name); }
   function stateOk(st) { return Save.valid(st, screenOk); }
+
+  // Strengere Pruefung fuer eingefuegte Codes: Der Rastpunkt muss auf dem
+  // Bildschirm liegen und begehbar sein (beim Laden des eigenen Stands
+  // bleibt es bei screenOk, damit aeltere Staende nicht verloren gehen).
+  function importOk(name, x, y) {
+    if (!screenOk(name)) return false;
+    if (name === 'schulhof') return true;   // alter Name, wird beim Laden umgesetzt
+    if (x === undefined) return true;
+    if (x < 0 || y < 0 || x > World.WIDTH - 16 || y > World.HEIGHT - 16) return false;
+    var vorher = World.getScreen();
+    World.setScreen(name);
+    var frei = !World.isBlocked(Math.floor((x + 8) / 16), Math.floor((y + 8) / 16));
+    World.setScreen(vorher);
+    return frei;
+  }
 
   // Gespeicherten Stand uebernehmen; Start an der letzten Rastquelle
   function applyState(st) {
@@ -135,7 +160,7 @@
         'Mit A hier den Spielstand-Code zeigen.'
       ];
     }, function () {
-      CodePanel.open(collectState(), screenOk);
+      CodePanel.open(collectState(), importOk);
     });
   }
 
@@ -732,6 +757,13 @@
         if (saved) applyState(saved);
         else startMama();  // neues Spiel ohne Spielstand: Mama spricht sofort
         title = null;
+        // Endboss besiegt, Abspann aber nicht zu Ende gesehen (z. B. Seite
+        // waehrend des Finales neu geladen): Finale mit dem Abspann fortsetzen.
+        // Der Tastendruck vom Titelbild blaettert dabei nicht gleich weiter.
+        if (saved && finaleDone && !abspannDone) {
+          startAbspann();
+          Input.clearPressed();
+        }
       } else if (saved && Input.pressed('b')) {
         title.phase = 'confirm';
       }
@@ -1274,6 +1306,7 @@
           } else if (target.action === 'abspann') {
             // Erinnerungstafel: Abspann erneut ansehen (erst nach dem Finale)
             if (finaleDone && abspannDone) Abspann.start(wappens, stats, null);
+            else if (finaleDone) startAbspann();   // Abspann noch offen: Finale fortsetzen
             else Dialog.open(target.name, textsFor(target));
           } else if (target.action === 'dietl') {
             target.npc.facing = faceToward(target.npc, Player.getX(), Player.getY());
