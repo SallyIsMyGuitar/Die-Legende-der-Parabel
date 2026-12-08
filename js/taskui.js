@@ -4,7 +4,8 @@
 //   Richtig = Haken, Box blendet aus, danach Besiegt-Animation (main.js).
 //   Falsch  = Kreuz, Box blendet aus, danach Herzverlust mit Blinken (main.js).
 //   Ab dem 2. Versuch steht der Hinweis gleich dabei; ist der 3. Versuch
-//   (oder das letzte Herz) falsch, wird vorher kurz die Lösung gezeigt.
+//   (oder das letzte Herz) falsch, wird vorher die Lösung gezeigt, bis man
+//   sie mit A/OK (oder Tippen in die Box) bestätigt.
 // Probeaufgabe (Testseite, ohne Rückmeldung): gestufte Fehler in der Box,
 //   2. Fehler = Hinweis, 3. Fehler = Lösung.
 // Richtig/falsch nie nur über Farbe: grüner Haken bzw. rotes Kreuz.
@@ -13,7 +14,8 @@ var TaskUi = (function () {
 
   var BOX = { x: 6, y: 24, w: 244, h: 194 };
   var FEEDBACK_TIME = 1.2;    // Sekunden für Haken/Kreuz
-  var SOLUTION_TIME = 3.0;    // Sekunden, die die Lösung steht bleibt
+  var SOLUTION_MIN = 0.6;     // Lösung steht mindestens so lange, dann weiter mit A/OK
+  var TITLE_RED = '#ff7a85';  // Titel „Lösung:“ (Kontrast ca. 6,9 : 1 zum Box-Hintergrund)
 
   var active = false;
   var task = null;            // aktuelle Aufgabe (aus tasks.js)
@@ -24,6 +26,7 @@ var TaskUi = (function () {
   var choiceSel = 0;          // gewählte Option im Auswahl-Modus (A bis D)
   var errors = 0;             // Fehlerzähler für die Stufen
   var hintShown = false;
+  var formMsg = null;         // Hinweis bei unvollständiger Eingabe: { field, text } oder null
   var phase = 'input';        // 'input' | 'right' | 'wrong' | 'solution'
   var phaseTime = 0;
   var onResult = null;        // Rueckmeldung fuer den Kampf: (geloest, fehler, joker)
@@ -125,6 +128,7 @@ var TaskUi = (function () {
     graphSel = 0;
     choiceSel = 0;
     errors = 0;
+    formMsg = null;
     phase = 'input';
     phaseTime = 0;
     onResult = resultCallback || null;
@@ -148,6 +152,7 @@ var TaskUi = (function () {
     graphSel = 0;
     choiceSel = 0;
     errors = 0;
+    formMsg = null;
     phase = 'input';
     phaseTime = 0;
     onResult = resultCallback || null;
@@ -190,6 +195,7 @@ var TaskUi = (function () {
 
   // --- Eingabe in das aktive Feld ------------------------------------------
   function typeChar(ch) {
+    formMsg = null;
     var v = values[fieldIndex];
     if (ch === 'C') { values[fieldIndex] = ''; return; }
     if (ch === '<') { values[fieldIndex] = v.slice(0, -1); return; }
@@ -228,8 +234,13 @@ var TaskUi = (function () {
       return;
     }
     for (var i = 0; i < values.length; i++) {
-      // Unvollständige Zahlen können vor dem Prüfen ergänzt werden.
-      if (!/^-?(?:[0-9]+(?:,[0-9])?|,[0-9])$/.test(values[i])) return;
+      // Unvollständige Zahlen zählen nicht als Antwort: Das Feld wird
+      // ausgewählt und ein Hinweis erklärt, was fehlt (kein Herzverlust).
+      if (!/^-?(?:[0-9]+(?:,[0-9])?|,[0-9])$/.test(values[i])) {
+        fieldIndex = i;
+        formMsg = { field: i, text: formText(task.felder[i].label, values[i]) };
+        return;
+      }
     }
     for (var j = 0; j < values.length; j++) {
       var eingabe = Number(values[j].replace(',', '.'));
@@ -240,6 +251,15 @@ var TaskUi = (function () {
     }
     phase = 'right';
     phaseTime = 0;
+  }
+
+  // Erklärt, warum eine Eingabe noch keine Zahl ist
+  function formText(label, v) {
+    var feld = 'Feld \u201e' + label + '\u201c';
+    if (v === '') return feld + ' ist noch leer.';
+    if (v === '-') return feld + ': Nach dem Minus fehlt die Zahl.';
+    if (v.charAt(v.length - 1) === ',') return feld + ': Nach dem Komma fehlt eine Ziffer.';
+    return feld + ': Höchstens eine Ziffer nach dem Komma.';
   }
 
   function onWrong() {
@@ -273,7 +293,13 @@ var TaskUi = (function () {
 
   // Tippen/klicken in die Box: Felder, Zahlenblock und Graph-Tasten treffen
   function onPointerDown(e) {
-    if (!active || phase !== 'input') return;
+    if (!active) return;
+    // Lösung: Tippen in die Box bestätigt (nach einer kurzen Mindestzeit)
+    if (phase === 'solution' && !closing && !Merkbuch.isActive()) {
+      if (phaseTime >= SOLUTION_MIN) { confirmSolution(); e.preventDefault(); }
+      return;
+    }
+    if (phase !== 'input') return;
     // Liegt das Merkbuch über der Aufgabe, trifft Tippen nicht die verdeckten
     // Tasten (sonst würde z. B. OK ungesehen eine Antwort prüfen)
     if (Merkbuch.isActive()) return;
@@ -323,7 +349,7 @@ var TaskUi = (function () {
     }
     for (var i = 0; i < task.felder.length; i++) {
       var f = fieldRect(i);
-      if (lx >= f.x && lx < f.x + f.w && ly >= f.y && ly < f.y + f.h) fieldIndex = i;
+      if (lx >= f.x && lx < f.x + f.w && ly >= f.y && ly < f.y + f.h) { fieldIndex = i; formMsg = null; }
     }
     for (var row = 0; row < KEYS.length; row++) {
       for (var col = 0; col < KEYS[row].length; col++) {
@@ -337,6 +363,11 @@ var TaskUi = (function () {
         }
       }
     }
+  }
+
+  // Gezeigte Lösung bestätigen: Die Aufgabe schließt ohne Lösung
+  function confirmSolution() {
+    close(false);
   }
 
   function pressKey(k) {
@@ -390,15 +421,19 @@ var TaskUi = (function () {
         typeChar('<');
       } else if (b && (!onResult || abortable)) { finish(false); return; }
       if (input.pressed('a')) checkAnswer();
-      if (pressedDir(input, 'left')) fieldIndex = (fieldIndex + task.felder.length - 1) % task.felder.length;
-      if (pressedDir(input, 'right')) fieldIndex = (fieldIndex + 1) % task.felder.length;
+      if (pressedDir(input, 'left')) { fieldIndex = (fieldIndex + task.felder.length - 1) % task.felder.length; formMsg = null; }
+      if (pressedDir(input, 'right')) { fieldIndex = (fieldIndex + 1) % task.felder.length; formMsg = null; }
       return;
     }
     phaseTime += dt;
-    var dauer = phase === 'solution' ? SOLUTION_TIME : FEEDBACK_TIME;
-    if (phaseTime >= dauer) {
+    if (phase === 'solution') {
+      // Die Lösung bleibt stehen, bis sie mit A bestätigt wird
+      // (Tippen in die Box siehe onPointerDown)
+      if (input.pressed('a') && phaseTime >= SOLUTION_MIN) confirmSolution();
+      return;
+    }
+    if (phaseTime >= FEEDBACK_TIME) {
       if (phase === 'right') close(true);
-      else if (phase === 'solution') close(false);
       else if (onResult) close(false);   // Kampf/Truhe: falsch beendet die Aufgabe
       else {
         phase = 'input';
@@ -446,14 +481,15 @@ var TaskUi = (function () {
         var loes = phase !== 'input' && c === task.loesung;
         var ramen = loes ? '#7ec97e' : mark ? '#f0c040' : '#efe4c4';
         r.px(cr.x, cr.y, cr.w, cr.h, mark ? '#2a2642' : '#0e0c14');
-        r.px(cr.x, cr.y, cr.w, 1, ramen);
-        r.px(cr.x, cr.y + cr.h - 1, cr.w, 1, ramen);
-        r.px(cr.x, cr.y, 1, cr.h, ramen);
-        r.px(cr.x + cr.w - 1, cr.y, 1, cr.h, ramen);
+        // Auswahl nicht nur über Farbe: doppelter Rahmen und Zeiger davor
+        frame(r, cr, ramen, mark || loes ? 2 : 1);
+        if (mark) drawPointer(r, cr.x - 7, cr.y + 4);
         Font.draw(ctx, String.fromCharCode(65 + c), cr.x + 6, cr.y + 5,
           mark ? '#f0c040' : '#8a8496');
         Font.draw(ctx, task.auswahl[c], cr.x + 18, cr.y + 5,
           loes ? '#7ec97e' : '#f6f0e2');
+        // richtige Option nach der Antwort zusätzlich mit Haken
+        if (loes) drawCheck(r, cr.x + cr.w - 16, cr.y + 3);
       }
       if (phase === 'right') drawCheck(r, 218, 152);
       if (phase === 'wrong') drawCross(r, 216, 150);
@@ -463,11 +499,9 @@ var TaskUi = (function () {
           Font.draw(ctx, chl[ch], BOX.x + 10, 162 + ch * Font.LINE, '#f0c040');
         }
       }
-      if (phase === 'solution') {
-        Font.draw(ctx, 'L\u00f6sung:', BOX.x + 10, 162, '#e8344a');
-        Font.draw(ctx, task.loesungstext, BOX.x + 10, 174, '#7ec97e');
-      }
+      if (phase === 'solution') drawSolution(ctx, 162, 3);
       var cfuss = onResult ? 'A: pr\u00fcfen' : 'A: pr\u00fcfen  B: abbrechen';
+      if (phase === 'solution') cfuss = 'A: weiter';
       if (onResult && !abortable && !bossMode && Sword.has()) cfuss += swordHint();
       Font.draw(ctx, cfuss, BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
       return;
@@ -475,8 +509,11 @@ var TaskUi = (function () {
 
     // Graph-Modus: Koordinatensystem, live gezeichnete Parabel, Tasten
     if (task.graph) {
-      Font.draw(ctx, Tasks.spfText(graphVals.a, graphVal('xs'), graphVal('ys')),
-        BOX.x + 10, BOX.y + 20 + lines.length * Font.LINE, '#f0c040');
+      // a = 0 ergibt keine Parabel, sondern die Gerade y = ys (ohne Scheitel)
+      var live = graphVals.a === 0
+        ? 'a = 0: keine Parabel, sondern die Gerade y = ' + Tasks.fmt(graphVal('ys'))
+        : Tasks.spfText(graphVals.a, graphVal('xs'), graphVal('ys'));
+      Font.draw(ctx, live, BOX.x + 10, BOX.y + 20 + lines.length * Font.LINE, '#f0c040');
       drawGraph(r, ctx);
       // Haken/Kreuz unter der OK-Taste (rückt mit dem Koordinatensystem nach unten)
       if (phase === 'right') drawCheck(r, 200, GRAPH_TEXT_Y);
@@ -487,13 +524,11 @@ var TaskUi = (function () {
           Font.draw(ctx, ghl[gh], BOX.x + 10, GRAPH_TEXT_Y + gh * Font.LINE, '#f0c040');
         }
       }
-      if (phase === 'solution') {
-        Font.draw(ctx, 'L\u00f6sung:', BOX.x + 10, GRAPH_TEXT_Y, '#e8344a');
-        Font.draw(ctx, task.loesungstext, BOX.x + 10, GRAPH_TEXT_Y + 12, '#f6f0e2');
-      }
+      if (phase === 'solution') drawSolution(ctx, GRAPH_TEXT_Y, 3);
       var gfuss = onResult ? 'A/OK: pr\u00fcfen' : 'A/OK: pr\u00fcfen  B: abbrechen';
       // Hinweis nur, wo das Schwert wirkt (nicht bei Truhe und Boss)
       if (onResult && !abortable && !bossMode && Sword.has()) gfuss += swordHint();
+      if (phase === 'solution') gfuss = 'A: weiter';
       Font.draw(ctx, gfuss, BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
       return;
     }
@@ -502,11 +537,11 @@ var TaskUi = (function () {
     for (var f = 0; f < task.felder.length; f++) {
       var fr = fieldRect(f);
       r.px(fr.x, fr.y, fr.w, fr.h, '#0e0c14');
-      var ramen = f === fieldIndex && phase === 'input' ? '#f0c040' : '#efe4c4';
-      r.px(fr.x, fr.y, fr.w, 1, ramen);
-      r.px(fr.x, fr.y + fr.h - 1, fr.w, 1, ramen);
-      r.px(fr.x, fr.y, 1, fr.h, ramen);
-      r.px(fr.x + fr.w - 1, fr.y, 1, fr.h, ramen);
+      // aktives Feld: gelber, doppelter Rahmen (Form statt nur Farbe);
+      // unvollständiges Feld nach dem Prüfen: roter Rahmen
+      var aktiv = f === fieldIndex && phase === 'input';
+      var ramen = formMsg && formMsg.field === f ? TITLE_RED : aktiv ? '#f0c040' : '#efe4c4';
+      frame(r, fr, ramen, aktiv ? 2 : 1);
       Font.draw(ctx, task.felder[f].label, fr.x, fr.y - 10, '#8a8496');
       var text = values[f] || ' ';
       Font.draw(ctx, text, fr.x + 6, fr.y + 5, '#f6f0e2');
@@ -515,15 +550,23 @@ var TaskUi = (function () {
     // Rueckmeldung: Haken, Kreuz, Hinweis oder Loesung
     if (phase === 'right') drawCheck(r, 212, 106);
     if (phase === 'wrong') drawCross(r, 212, 106);
-    if (hintShown && phase !== 'solution') {
+    if (formMsg && phase === 'input') {
+      // unvollständige Eingabe: Hinweis statt Prüfung (steht über dem Tipp)
+      var fl = Font.wrap(formMsg.text, BOX.w - 20);
+      for (var m = 0; m < fl.length && m < 2; m++) {
+        Font.draw(ctx, fl[m], BOX.x + 10, 108 + m * Font.LINE, TITLE_RED);
+      }
+    } else if (hintShown && phase !== 'solution') {
       var hl = Font.wrap(task.hinweis, BOX.w - 20);
       for (var h = 0; h < hl.length && h < 2; h++) {
         Font.draw(ctx, hl[h], BOX.x + 10, 108 + h * Font.LINE, '#f0c040');
       }
     }
     if (phase === 'solution') {
-      Font.draw(ctx, 'Lösung:', BOX.x + 10, 108, '#e8344a');
-      Font.draw(ctx, task.loesungstext, BOX.x + 10, 120, '#f6f0e2');
+      // Lösung bis zur Bestätigung: der Zahlenblock macht dafür Platz
+      drawSolution(ctx, 108, 7);
+      Font.draw(ctx, 'A/OK: weiter', BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
+      return;
     }
 
     // Zahlenblock
@@ -595,11 +638,15 @@ var TaskUi = (function () {
     // Punkt P ist zunaechst versteckt: Ohne ihn laesst sich a nicht visuell
     // einpassen, sondern muss gerechnet werden. Nach dem ersten Fehler
     // (oder in der Loesung) erscheint P als visuelle Kontrolle.
-    var sxp = cx + xs * GRAPH.sx;
-    var syp = cy - ys * GRAPH.sy;
-    r.px(sxp - 2, syp - 2, 4, 4, '#f6f0e2');
-    Font.draw(ctx, 'S', sxp + 4, syp - 3, '#f6f0e2');
-    if (errors > 0 || phase !== 'input') {
+    // Bei a = 0 gibt es keinen Scheitel: dann keine Marke S.
+    // P bleibt ab dem 2. Versuch (Kampf/Truhe) beim Einstellen sichtbar.
+    if (a !== 0) {
+      var sxp = cx + xs * GRAPH.sx;
+      var syp = cy - ys * GRAPH.sy;
+      r.px(sxp - 2, syp - 2, 4, 4, '#f6f0e2');
+      Font.draw(ctx, 'S', sxp + 4, syp - 3, '#f6f0e2');
+    }
+    if (errors > 0 || phase !== 'input' || (onResult && attempt >= 2)) {
       var pxp = cx + task.graphFix.xp * GRAPH.sx;
       var pyp = cy - task.graphFix.yp * GRAPH.sy;
       for (var c = -2; c <= 2; c++) {
@@ -618,16 +665,11 @@ var TaskUi = (function () {
       var sel = f === graphSel && phase === 'input';
       var ramen = sel ? '#f0c040' : '#efe4c4';
       var farbe = sel ? '#3a3450' : '#2e2a3e';
+      // gewählter Parameter: doppelter Rahmen (Form statt nur Farbe)
       r.px(minus.x, minus.y, minus.w, minus.h, farbe);
-      r.px(minus.x, minus.y, minus.w, 1, ramen);
-      r.px(minus.x, minus.y + minus.h - 1, minus.w, 1, ramen);
-      r.px(minus.x, minus.y, 1, minus.h, ramen);
-      r.px(minus.x + minus.w - 1, minus.y, 1, minus.h, ramen);
+      frame(r, minus, ramen, sel ? 2 : 1);
       r.px(plus.x, plus.y, plus.w, plus.h, farbe);
-      r.px(plus.x, plus.y, plus.w, 1, ramen);
-      r.px(plus.x, plus.y + plus.h - 1, plus.w, 1, ramen);
-      r.px(plus.x, plus.y, 1, plus.h, ramen);
-      r.px(plus.x + plus.w - 1, plus.y, 1, plus.h, ramen);
+      frame(r, plus, ramen, sel ? 2 : 1);
       Font.draw(ctx, '-', minus.x + Math.floor((minus.w - Font.width('-')) / 2), minus.y + 4, '#f6f0e2');
       Font.draw(ctx, '+', plus.x + Math.floor((plus.w - Font.width('+')) / 2), plus.y + 4, '#f6f0e2');
       var wert = key + '=' + Tasks.fmt(graphVals[key]);
@@ -642,6 +684,30 @@ var TaskUi = (function () {
     r.px(ok.x, ok.y, 1, ok.h, '#efe4c4');
     r.px(ok.x + ok.w - 1, ok.y, 1, ok.h, '#efe4c4');
     Font.draw(ctx, 'OK', ok.x + Math.floor((ok.w - Font.width('OK')) / 2), ok.y + 5, '#f6f0e2');
+  }
+
+  // Lösung mit Titel, Text umgebrochen auf höchstens maxLines Zeilen
+  function drawSolution(ctx, y, maxLines) {
+    Font.draw(ctx, 'L\u00f6sung:', BOX.x + 10, y, TITLE_RED);
+    var sl = Font.wrap(task.loesungstext, BOX.w - 20);
+    for (var i = 0; i < sl.length && i < maxLines; i++) {
+      Font.draw(ctx, sl[i], BOX.x + 10, y + 12 + i * Font.LINE, task.auswahl ? '#7ec97e' : '#f6f0e2');
+    }
+  }
+
+  // Rechteckiger Rahmen, dick = 1 oder 2 Pixel
+  function frame(r, rc, farbe, dick) {
+    for (var d = 0; d < dick; d++) {
+      r.px(rc.x + d, rc.y + d, rc.w - 2 * d, 1, farbe);
+      r.px(rc.x + d, rc.y + rc.h - 1 - d, rc.w - 2 * d, 1, farbe);
+      r.px(rc.x + d, rc.y + d, 1, rc.h - 2 * d, farbe);
+      r.px(rc.x + rc.w - 1 - d, rc.y + d, 1, rc.h - 2 * d, farbe);
+    }
+  }
+
+  // Kleiner Zeiger (Dreieck nach rechts) vor der gewählten Option
+  function drawPointer(r, x, y) {
+    for (var i = 0; i < 4; i++) r.px(x + i, y + i, 1, 8 - 2 * i, '#f0c040');
   }
 
   // Hinweis auf das Schwert im Fuß der Box: am PC Taste E, auf dem iPad
@@ -671,6 +737,8 @@ var TaskUi = (function () {
     update: update,
     draw: draw,
     isActive: function () { return active; },
+    // Lösung steht und wartet auf Bestätigung (A = weiter)
+    isSolution: function () { return active && phase === 'solution' && !closing; },
     // mit B abbrechbar? (nur freiwillige Rätsel und die Probeaufgabe)
     isAbortable: function () { return active && (abortable || !onResult); }
   };

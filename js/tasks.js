@@ -210,7 +210,8 @@ var Tasks = (function () {
   // --- Typ 8 (Felder, leicht): a, xs und ys aus der Scheitelform ablesen ---
   // Passt zum Tipp der Gaertnerin: Die Gleichung steht da, gesucht sind
   // Streckfaktor und Scheitel (Vorzeichen in der Klammer beachten!).
-  // Bei a = 1 steht kein Faktor vor der Klammer - auch das muss man erkennen.
+  // Bei a = 1 steht kein Faktor vor der Klammer, bei a = -1 nur ein Minus -
+  // auch das muss man erkennen.
   function spfAusS(rng) {
     var a = pick(rng, [0.5, 1, 2, -0.5, -1, -2]);
     var xs, ys;
@@ -223,7 +224,7 @@ var Tasks = (function () {
       felder: [{ key: 'a', label: 'a' }, { key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
       loesung: [a, xs, ys],
       loesungstext: 'a = ' + fmt(a) + ', S(' + fmt(xs) + '|' + fmt(ys) + '), also xs = ' + fmt(xs) + ' und ys = ' + fmt(ys),
-      hinweis: 'a steht vor der Klammer (ohne Zahl: a = 1). Achtung Vorzeichen: (x + 2)\u00b2 hei\u00dft xs = \u22122.'
+      hinweis: 'a vor der Klammer (ohne Zahl: a = 1, nur Minus: a = \u22121). Vorzeichen: (x + 2)\u00b2 hei\u00dft xs = \u22122.'
     };
   }
 
@@ -501,7 +502,8 @@ var Tasks = (function () {
   // ---Typ 18 (Physiksaal): Wurfparabel -----------------------------------
   // Flugbahn y = a(x \u2212 d)\u00b2 + ys mit Start im Ursprung (xs = d = halbe
   // Wurfweite, ys = \u2212a \u00b7 d\u00b2). Gefragt wird zufaellig die maximale
-  // Hoehe (= ys) oder die Wurfweite (= 2d).
+  // Hoehe (= ys) oder die Wurfweite (= 2d). Bei der Wurfweite nennt die
+  // Frage Start und Landung auf dem Boden (y = 0), sonst waere sie mehrdeutig.
   function wurfparabel(rng) {
     var a = pick(rng, [-0.5, -1, -2]);
     // bei a = -2 nur kurze Wuerfe, sonst wird die Bahn unrealistisch steil
@@ -509,11 +511,9 @@ var Tasks = (function () {
     var ys = -a * d * d;
     var Ding = pick(rng, ['Ball', 'Speer', 'Wasserstrahl']);
     var hoch = rng() < 0.5;
-    var bahn = 'Ein ' + Ding + ' fliegt auf der Bahn ' + spfText(a, d, ys) +
-      ' (in m).';
     if (hoch) {
       return {
-        frage: bahn + ' Gib die maximale Höhe an.',
+        frage: 'Ein ' + Ding + ' fliegt auf der Bahn ' + spfText(a, d, ys) + ' (in m). Gib die maximale Höhe an.',
         felder: [{ key: 'y', label: 'y' }],
         loesung: [ys],
         loesungstext: 'Der Scheitel ist S(' + fmt(d) + '|' + fmt(ys) + '), also ymax = ' + fmt(ys) + ' m.',
@@ -521,7 +521,8 @@ var Tasks = (function () {
       };
     }
     return {
-      frage: bahn + ' Gib die Wurfweite an.',
+      // kurz gehalten: mit dem Kontext des Gegners passt die Frage in drei Zeilen
+      frage: 'Ein ' + Ding + ' fliegt vom Boden zum Boden, Bahn ' + spfText(a, d, ys) + ' (in\u00a0m). Gib die Wurfweite an.',
       felder: [{ key: 'x', label: 'x' }],
       loesung: [2 * d],
       loesungstext: 'Nullstellen x = 0 und x = ' + fmt(2 * d) + ', also Wurfweite ' + fmt(2 * d) + ' m',
@@ -531,16 +532,17 @@ var Tasks = (function () {
 
   // ---Typ 19 (Turnhalle): Groesstes Rechteck am Zaun --------------------
   // Klassisches Extremwertproblem: Rechteck mit Umfang U, groesster
-  // Flaecheninhalt beim Quadrat: x = U : 4, A = x\u00b2.
+  // Flaecheninhalt beim Quadrat: x = U : 4, A = x\u00b2. Die Frage bindet x an
+  // die groesste Flaeche; die Loesung nennt den zulaessigen Bereich 0 < x < U : 2.
   function extremwert(rng) {
     var U = 4 * randInt(rng, 2, 10);   // 8, 12, 16 ... 40
     var x = U / 4;
     var A = x * x;
     return {
-      frage: U + ' m Zaun ringsum um ein rechteckiges Beet: Gib die Seite x (in m) und die größte Fläche A (in m²) an.',
+      frage: U + ' m Zaun um ein Rechteckbeet. Gib die Seite x (in m) für die größte Fläche und diese Fläche A (in m²) an.',
       felder: [{ key: 'x', label: 'x' }, { key: 'A', label: 'A' }],
       loesung: [x, A],
-      loesungstext: 'A(x) = x \u00b7 (' + (U / 2) + ' \u2212 x), Scheitel bei x = ' + fmt(x) + ', A = ' + fmt(A) + ' m\u00b2',
+      loesungstext: 'A(x) = x(' + (U / 2) + ' \u2212 x), 0 < x < ' + (U / 2) + ', Scheitel x = ' + fmt(x) + ', A = ' + fmt(A) + ' m\u00b2',
       hinweis: 'Zweite Seite: ' + (U / 2) + ' \u2212 x, also A = x \u00b7 (' + (U / 2) + ' \u2212 x). Am Scheitel ist A am größten: x = U : 4.'
     };
   }
