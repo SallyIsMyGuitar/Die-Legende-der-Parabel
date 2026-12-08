@@ -362,3 +362,14 @@ body.compact-controls .item-btn[data-btn="sword"] { right: 4px; }
 .code-box button:active { background: #3a3450; }
 .code-hint { color: #8a8496; font-size: 14px; margin-top: 10px; }
 #code-msg { min-height: 1.2em; color: #e8344a; font-size: 14px; }
+#code-msg.ok { color: #7ec97e; }
+/* Warnung bei gescheitertem Speichern: nie nur Farbe, deshalb mit Rahmen und Text */
+#code-warn {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border: 2px solid #e8344a;
+  border-radius: 6px;
+  background: #2a1420;
+  font-size: 15px;
+}
+#code-warn[hidden], #code-restore-row[hidden] { display: none; }

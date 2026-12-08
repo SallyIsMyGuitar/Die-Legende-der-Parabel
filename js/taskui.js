@@ -288,11 +288,12 @@ var TaskUi = (function () {
       return;
     }
     if (task.auswahl) {
-      // Auswahlmodus: Zeile antippen waehlt, erneutes Tippen prueft die Antwort
+      // Auswahlmodus: Zeile antippen waehlt nur aus. Abgegeben wird immer
+      // mit A (fuer alle Optionen gleich, damit ein Tipp kein Herz kostet).
       for (var c = 0; c < task.auswahl.length; c++) {
         var cr = choiceRect(c);
         if (lx >= cr.x && lx < cr.x + cr.w && ly >= cr.y && ly < cr.y + cr.h) {
-          if (choiceSel === c) checkAnswer(); else choiceSel = c;
+          choiceSel = c;
           e.preventDefault();
           return;
         }

@@ -149,6 +149,7 @@ Ein Mathe-Übungsspiel als Top-Down-Abenteuer im Stil eines modernen 2D-Zelda (O
 
 - Automatisches Speichern im Local Storage an Rastquellen und nach Dungeons.
 - Zusätzlich ein Spielstand-Code als kompakter Text ohne Prüfsumme zum Kopieren und Einfügen – **gebaut (Meilenstein 6, Schritt 4)**: `Save.code()`/`Save.parseCode()` in `save.js` (Präfix `LDP1-`, Base64 des JSON ohne Merkbuch-Einträge, damit er kurz bleibt). Anzeigen/einfügen über das Panel `js/codepanel.js` (CSS in `style.css`), erreichbar über die Spielstand-Seite im Merkbuch (ganz nach unten blättern, A = „Code zeigen“). Übernehmen speichert den Stand lokal und lädt die Seite neu. Während das Panel offen ist, ist die Steuerung ausgesetzt (`Input.setSuspended`). Er enthält Fortschritt und Fehlerstatistik, damit die Lehrkraft sich den Stand zeigen lassen kann. Kein Server, keine Übertragung von Daten.
+- **Speicherfehler und Import (Review-Bugfixes):** Scheitert das automatische Speichern, öffnet sich einmal das Code-Panel mit Warnung, damit der Stand als Code gesichert werden kann. Ein eingefügter Code wird zusätzlich auf stimmige Werte und einen begehbaren Rastpunkt geprüft (`Save.plausible`, `importOk` in `main.js`). Vor dem Ersetzen fragt das Panel nach (Merkbuch geht verloren), der alte Stand bleibt als Sicherung und lässt sich über „Stand vor dem letzten Code zurückholen“ wiederherstellen.
 
 ## Meilensteine
 

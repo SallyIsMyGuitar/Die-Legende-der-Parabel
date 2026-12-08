@@ -8,8 +8,10 @@ var Save = (function () {
   'use strict';
 
   var KEY = 'legende-der-parabel-v1';
+  var BACKUP_KEY = 'legende-der-parabel-v1-sicherung';   // Stand vor dem letzten Code-Import
 
-  // Speichern; Fehler (z. B. privater Modus in Safari) werden still ignoriert
+  // Speichern; liefert false, wenn der Browser das Schreiben blockiert
+  // (z. B. privater Modus in Safari oder voller Speicher). main.js meldet das.
   function write(state) {
     try {
       window.localStorage.setItem(KEY, JSON.stringify(state));
@@ -28,6 +30,38 @@ var Save = (function () {
       return state && typeof state === 'object' ? state : null;
     } catch (e) {
       return null;
+    }
+  }
+
+  // Sicherung: vor dem Uebernehmen eines Codes wird der bisherige Stand
+  // (mit Merkbuch) unter einem eigenen Schluessel abgelegt.
+  function backup() {
+    try {
+      var raw = window.localStorage.getItem(KEY);
+      if (!raw) return true;
+      window.localStorage.setItem(BACKUP_KEY, raw);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasBackup() {
+    try { return !!window.localStorage.getItem(BACKUP_KEY); } catch (e) { return false; }
+  }
+
+  // Sicherung zurueckholen: Sicherung und aktueller Stand tauschen die Plaetze,
+  // damit auch das Zurueckholen rueckgaengig gemacht werden kann.
+  function restoreBackup() {
+    try {
+      var bak = window.localStorage.getItem(BACKUP_KEY);
+      if (!bak) return false;
+      var cur = window.localStorage.getItem(KEY);
+      window.localStorage.setItem(KEY, bak);
+      if (cur) window.localStorage.setItem(BACKUP_KEY, cur);
+      return true;
+    } catch (e) {
+      return false;
     }
   }
 
@@ -57,12 +91,47 @@ var Save = (function () {
       var r = st.rest;
       if (!r || typeof r !== 'object' || typeof r.screen !== 'string') return false;
       if (!isNum(r.x) || !isNum(r.y)) return false;
-      if (screenOk && !screenOk(r.screen)) return false;
+      if (screenOk && !screenOk(r.screen, r.x, r.y)) return false;
     }
     if (!isObj(st.stats) || !isObj(st.bosses) || !isObj(st.chests) || !isObj(st.repeats)) return false;
     if (st.bossIntro !== undefined && typeof st.bossIntro !== 'boolean' && !isObj(st.bossIntro)) return false;
     if (st.defeated !== undefined && !Array.isArray(st.defeated)) return false;
     if (st.wappen !== undefined && !isNum(st.wappen)) return false;
+    return true;
+  }
+
+  // Zusaetzliche Pruefung fuer eingefuegte Codes: Zahlen im sinnvollen
+  // Bereich, Schalter als Wahrheitswerte und ein stimmiger Fortschritt.
+  // (Eigene Staende laufen nur durch valid(), damit aeltere nicht verloren gehen.)
+  function plausible(st) {
+    function isCount(v, max) {
+      return v === undefined || (typeof v === 'number' && Math.floor(v) === v && v >= 0 && v <= max);
+    }
+    function isFlag(v) { return v === undefined || typeof v === 'boolean'; }
+    function flagsOf(o) {
+      if (o === undefined) return true;
+      for (var k in o) if (o.hasOwnProperty(k) && typeof o[k] !== 'boolean') return false;
+      return true;
+    }
+    if (!isCount(st.wappen, 5) || !isCount(st.dietl, 99)) return false;
+    if (st.stats && (!isCount(st.stats.right, 99999) || !isCount(st.stats.wrong, 99999))) return false;
+    if (st.defeated && st.defeated.some(function (d) { return typeof d !== 'string'; })) return false;
+    if (st.repeats) {
+      for (var rk in st.repeats) if (st.repeats.hasOwnProperty(rk) && !isCount(st.repeats[rk], 9999)) return false;
+    }
+    var flags = ['chest', 'sword', 'boss', 'raetsel', 'spiegel', 'linse', 'schaltwarte', 'schaltwarte1',
+      'platten', 'leuchtturm', 'sandsturm', 'schultor', 'finale', 'spaeth', 'abspann'];
+    for (var i = 0; i < flags.length; i++) if (!isFlag(st[flags[i]])) return false;
+    if (!flagsOf(st.bosses) || !flagsOf(st.chests)) return false;
+    // Fortschritt muss zusammenpassen: Finale nur mit offenem Schultor,
+    // Abspann nur nach dem Finale, nie mehr Wappen als besiegte Bosse
+    if (st.finale && !st.schultor) return false;
+    if (st.abspann && !st.finale) return false;
+    if (st.bosses) {
+      var besiegt = 0;
+      for (var b in st.bosses) if (st.bosses.hasOwnProperty(b) && st.bosses[b]) besiegt++;
+      if ((st.wappen || 0) > besiegt) return false;
+    }
     return true;
   }
 
@@ -78,5 +147,9 @@ var Save = (function () {
     }
   }
 
-  return { write: write, read: read, clear: clear, code: code, parseCode: parseCode, valid: valid };
+  return {
+    write: write, read: read, clear: clear, code: code, parseCode: parseCode,
+    valid: valid, plausible: plausible,
+    backup: backup, hasBackup: hasBackup, restoreBackup: restoreBackup
+  };
 })();
