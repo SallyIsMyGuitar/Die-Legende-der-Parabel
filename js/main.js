@@ -1150,6 +1150,7 @@
     if (repeatAsk) return { a: 'Ja', b: 'Nein', dpad: false };
     if (Merkbuch.isActive())
       return { a: Merkbuch.atStand() ? 'Code zeigen' : 'Schließen', b: 'Schließen', dpad: false };
+    if (TaskUi.isSolution()) return { a: 'Weiter', b: '', dpad: false };
     if (TaskUi.isActive()) return { a: 'Prüfen', b: TaskUi.isAbortable() ? 'Abbrechen' : '', dpad: false };
     if (TestPage.isActive()) return { a: TestPage.isExamples() ? 'Neue Zahlen' : 'Öffnen', b: TestPage.isExamples() ? 'Zurück' : 'Schließen', dpad: false };
     if (Dialog.isActive()) return { a: 'Weiter', b: '', dpad: false };   // kein Abbruch mit B

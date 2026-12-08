@@ -80,9 +80,9 @@
           texts: [
             'Grüße in der Steppe! Meine Karawanenwägen kommen hier nicht weiter – der Sandsturm im Osten trägt das Siegel des Grafen.',
             'Bricht er, können meine Leute weiterziehen. Bis dahin: Die Sandkäfer hier geben deine Übung für den Sandtempel.',
-            'Mein Merksatz: Die Diskriminante D = b² − 4ac entscheidet über die Anzahl der Lösungen von ax² + bx + c = 0.'
+            'Mein Merksatz: Die Diskriminante D = b² − 4ac entscheidet über die Anzahl der Lösungen von ax² + bx + c = 0 mit a ≠ 0.'
           ],
-          merk: { id: 'diskriminante', name: 'Diskriminante', text: 'Die Diskriminante D = b² − 4ac entscheidet über die Anzahl der Lösungen von ax² + bx + c = 0.' }
+          merk: { id: 'diskriminante', name: 'Diskriminante', text: 'Die Diskriminante D = b² − 4ac entscheidet über die Anzahl der Lösungen von ax² + bx + c = 0 mit a ≠ 0.' }
         }
       }
     ],
@@ -116,9 +116,9 @@
           texts: [
             'Die Dünen verschieben sich jede Nacht, doch der Himmel bleibt gleich – hier lese ich die Bahnen der Sterne.',
             'Die Staubgeister treiben hier ihr Spiel. Sie prüfen dich, bevor du die Oase erreichst.',
-            'Mein Merksatz: D > 0: zwei Lösungen. D = 0: genau eine Lösung. D < 0: keine Lösung.'
+            'Mein Merksatz (in ℝ): D > 0: zwei Lösungen. D = 0: genau eine Lösung. D < 0: keine Lösung.'
           ],
-          merk: { id: 'anzahlLoesungen', name: 'Anzahl der Lösungen', text: 'D > 0: zwei Lösungen. D = 0: genau eine Lösung. D < 0: keine Lösung.' }
+          merk: { id: 'anzahlLoesungen', name: 'Anzahl der Lösungen', text: 'In ℝ gilt: D > 0: zwei Lösungen. D = 0: genau eine Lösung. D < 0: keine Lösung.' }
         }
       }
     ],
