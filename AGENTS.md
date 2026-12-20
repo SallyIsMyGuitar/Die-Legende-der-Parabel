@@ -71,11 +71,13 @@ Ein Mathe-Übungsspiel als Top-Down-Abenteuer im Stil eines modernen 2D-Zelda (O
   - `taskui.js`: Aufgabenbox mit Zahlenblock bzw. Graph-Modus, Ausblenden beim Schließen
   - `tasks.js`, `testpage.js`: Aufgabenvorlagen und Testseite
   - `sword.js`: Schwert-Joker und sein HUD-Slot
-  - `main.js`: Spielschleife, Abläufe (Tür-Animation, Bildschirmwechsel, Abblenden, Kampf-Ausgang, Truhe)
+  - `main.js`: Spielschleife, Abläufe (Tür-Animation, Bildschirmwechsel, Abblenden, Kampf-Ausgang, Truhe, Siegel-Szene)
+  - `ton.js`: Soundeffekte per Web Audio (standardmäßig aus)
+  - `story.js`: Bilderbuch-Szenen, Titelbild, Prolog, Ortsnamen-Einblendung, Siegel-Zwischenszene, „Deine Reise“ im Merkbuch
   - Später kommen Dateien für Kampf, Aufgaben, Dungeons, Merkbuch, Speicherung und Ton dazu.
 - Logische Auflösung 256 × 224 Pixel, Kacheln 16 × 16, ein Bildschirm = 16 × 14 Kacheln. Karten werden als Textzeilen (ein Zeichen pro Kachel) definiert.
 - **Grafik:** komplett per Code gezeichnete Pixelgrafik (Canvas), Optik eines modernen 2D-Zelda: weiche Farbverläufe, Autotiling (durchgehende Wege, Ufer mit Schaum), Schatten, buschige Baumkronen über der Spielfigur, animiertes Wasser, wippende Blumen, Rauch aus Schornsteinen, Wolkenschatten, Schmetterlinge, leichte Vignette. Statische Teile werden einmal vorberechnet, nur Animationen werden pro Bild gezeichnet. Grafik bleibt sauber vom Spielcode getrennt, damit einzelne Grafiken später durch ein freies Tileset ersetzt werden können.
-- **Ton (vorerst offen, nicht gebaut):** geplant sind kurze Soundeffekte per Code (Web Audio) für richtig, falsch, Schwert und Boss-Sieg. Keine Hintergrundmusik. Ton ist standardmäßig aus, die Kinder schalten ihn selbst ein. Wird erst nach Go des Nutzers umgesetzt.
+- **Ton (gebaut, Dezember 2026):** kurze Soundeffekte per Code (Web Audio, `ton.js`) für richtig, falsch, Herzverlust, Gegner erlöst, Boss-Treffer und -Sieg, Schwert, Truhe, Quelle, Tür, Gitter, Merksatz, Siegel und leises Tippen im Dialog. Keine Hintergrundmusik. Ton ist standardmäßig aus; ein- und ausschalten mit Taste T oder dem Lautsprecher-Symbol auf dem Titelbild bzw. oben rechts im Merkbuch (eigener Local-Storage-Schlüssel `legende-der-parabel-ton`).
 - **Lesbarkeit:** große, klare Schrift. Richtig und falsch nie nur über Farbe, sondern zusätzlich mit Haken und Kreuz.
 
 ## Steuerung
@@ -164,7 +166,6 @@ Gebaut wird immer nur der Meilenstein, den der Nutzer freigibt, mit Test nach je
 
 ## Offene Fragen (vor der Umsetzung mit dem Nutzer klären)
 
-- **Ton:** bleibt vorerst offen (siehe „Plattform und Technik“).
 - **Vorläufige Texte:** Fragen und Texte von Herrn Dietl (`dietl.js`), die Stufentexte der Dorfbewohner nach Wappen 2–4 und nach dem Finale (`interior.js`, `rooms.js`), Hausmeister und Schild am Schultor nach dem Finale, Tafel der Schaltwarte sowie die Herkunft des Grafen (`schule.js`, `main.js`). Der Nutzer passt sie später an; bis dahin nicht umschreiben.
 - **Test auf dem iPad:** Weg durch die Baumlücke zu Herrn Dietl, Auswahl per Touch, neue Dorftexte und Messtafel, Hebel und Startschalter der Schaltwarte, Eingang der Schule vom Startbildschirm sowie die neuen Innenräume aller Dungeons sind noch nicht auf dem iPad geprüft.
 
@@ -366,3 +367,14 @@ Nach der Durchsicht des gesamten Spiels wurden am 13 Funden behoben (Details im 
 - **Sachaufgaben:** Wurfweite nennt „vom Boden zum Boden“, die Zaunaufgabe bindet x an die größte Fläche; die Lösung zeigt A(x) mit 0 < x < U : 2.
 - **Rückmeldung in der Aufgabenbox:** Unvollständige Zahlen (leer, „1,“, „−“, zwei Nachkommastellen) werden nicht geprüft; das Feld bekommt einen roten Rahmen und einen Hinweis, kein Herzverlust. Die Lösung bleibt stehen, bis man mit A/OK oder Tippen bestätigt (frühestens nach 0,6 s); der Zahlenblock macht ihr Platz, lange Lösungen werden umbrochen.
 - **Lesbarkeit:** Titel „Lösung:“ und Formhinweise in hellerem Rot (#ff7a85, ca. 6,9 : 1). Aktives Feld, gewählter Parameter und gewählte Option haben einen doppelten Rahmen, die Option zusätzlich einen Zeiger; die richtige Option bekommt nach der Antwort einen Haken.
+
+## Immersion und Erzählung (Dezember 2026, vom Nutzer zur freien Entscheidung freigegeben)
+
+Auftrag des Nutzers: „Spielwelt immersiv machen, Geschichte gut transportieren, offene Entscheidungen selbst treffen.“ Die freigegebenen Dialogtexte blieben unverändert, alle neuen Texte sind vorläufig.
+
+- **Titelbild:** Nachtszene mit Elternhaus, Schulruine und den geraden Lichtlinien des Grafen; ein goldener Parabelbogen zeichnet sich über den Himmel. Lautsprecher-Symbol oben rechts.
+- **Prolog** (`story.js`, nur bei neuem Spiel): vier Bildseiten (Dorf mit heiler Schule → Nacht mit herabfahrenden Lichtlinien → Ruine mit vier Siegeln → Morgenrot), Text läuft Buchstabe für Buchstabe ein. A = weiter, B = überspringen. Der Gegenspieler bleibt namenlos („Jemand, der nichts duldet, was sich krümmt“), den Namen nennt weiter erst der Höhlen-Wächter. Danach beginnt das Gespräch mit Mama wie bisher.
+- **Ortsnamen:** Beim Betreten einer neuen Gegend blendet oben für 3 s ein Schriftband ein (Das Dorf, Wiesen und Wälder, Die Südküste, Der Stausee, Die Wüste, Höhle der Parabeln „Das erste Siegel“, Der Leuchtturm, Das Wasserkraftwerk, Der Sandtempel, Die zerstörte Schule „Graf Gerades Festung“ bzw. nach dem Finale „Die Schule“). Zuordnung in `Story.areaOf`.
+- **Siegel-Szene:** Nach dem Siegdialog der Wächter 1–4 blendet das Spiel kurz ins Dorf (ohne Spielfigur und HUD): Das Siegel am Schultor glüht, zerspringt mit Lichtblitz, Splittern und Bildschirmwackeln; Text „Im Dorf zerbricht das erste Siegel. / Noch drei Siegel halten das Tor.“ Danach zurück in den Boss-Raum. Beim vierten Siegel springt das Schultor erst in dieser Szene auf (`deferWin` bei `sboss`); `applyState` öffnet das Tor auch, wenn nur `bosses.sboss` gespeichert ist.
+- **Merkbuch „Deine Reise“:** oben „Nächstes Ziel“ (je nach besiegtem Wächter) und „Deine Reise bisher“ (ein Satz je Kapitel), darunter „Merksätze“ und „Spielstand“ wie bisher. Hilft beim Wiedereinstieg nach Tagen.
+- **Rückmeldung:** kurzes Bildschirmwackeln bei Boss-Treffern und wenn sich ein Gitter hebt.

@@ -10,6 +10,7 @@ var Merkbuch = (function () {
   var entries = [];   // { id, name, text }, Reihenfolge des Hoerens
   var standLines = null;   // Funktion: Zeilen der Spielstand-Seite (Schritt 4)
   var standAction = null;  // Funktion: A ganz unten startet diese Aktion
+  var reise = null;        // Funktion: { ziel, chronik } fuer "Deine Reise" (story.js)
   var active = false;
   var scroll = 0;          // erste sichtbare Zeile
   var prevDirs = {};       // vorheriger Zustand der Richtungstasten
@@ -23,7 +24,7 @@ var Merkbuch = (function () {
     return true;
   }
 
-  function open() { active = true; scroll = 0; }
+  function open() { active = true; scroll = 0; Ton.play('seite'); }
   function close() { active = false; }
 
   function pressedDir(input, dir) {
@@ -50,8 +51,29 @@ var Merkbuch = (function () {
   // Eintraege in Zeilen umsetzen: Name gelb, darunter der Merksatz
   function pageLines() {
     var lines = [];
+    var maxW = BOX.w - 30;
+    var j, k;
+    // Deine Reise: naechstes Ziel (oben, sofort sichtbar) und die Geschichte bisher
+    if (reise) {
+      var rs = reise();
+      lines.push({ t: 'Nächstes Ziel', c: '#f0c040' });
+      var zl = Font.wrap(rs.ziel, maxW);
+      for (j = 0; j < zl.length; j++) lines.push({ t: zl[j], c: '#f6f0e2' });
+      lines.push({ t: ' ', c: '#f6f0e2' });
+      lines.push({ t: 'Deine Reise bisher', c: '#f0c040' });
+      for (k = 0; k < rs.chronik.length; k++) {
+        var cl = Font.wrap('· ' + rs.chronik[k], maxW);
+        for (j = 0; j < cl.length; j++) lines.push({ t: (j ? '  ' : '') + cl[j], c: '#c8c0b0' });
+      }
+      lines.push({ t: ' ', c: '#f6f0e2' });
+      lines.push({ t: 'Merksätze', c: '#f0c040' });
+      if (!entries.length) {
+        lines.push({ t: 'Noch keine. Sprich mit den Figuren am Weg!', c: '#8a8496' });
+        lines.push({ t: ' ', c: '#f6f0e2' });
+      }
+    }
     for (var i = 0; i < entries.length; i++) {
-      lines.push({ t: entries[i].name, c: '#f0c040' });
+      lines.push({ t: entries[i].name, c: reise ? '#e8b878' : '#f0c040' });
       var wrapped = Font.wrap(entries[i].text, BOX.w - 30);
       for (var j = 0; j < wrapped.length; j++) {
         lines.push({ t: wrapped[j], c: '#f6f0e2' });
@@ -113,6 +135,8 @@ var Merkbuch = (function () {
   }
 
   function rect() { return { x: Render.WIDTH - 84, y: 5, w: 16, h: 16 }; }
+  // Lautsprecher-Symbol oben rechts im offenen Buch
+  function tonRect() { return { x: BOX.x + BOX.w - 24, y: BOX.y + 4, w: 16, h: 13 }; }
 
   // Buch-Platz im HUD (links neben dem Schwert-Platz)
   function drawHud(r) {
@@ -140,6 +164,11 @@ var Merkbuch = (function () {
     r.px(BOX.x + 1, BOX.y + 3, 1, BOX.h - 6, '#efe4c4');
     r.px(BOX.x + BOX.w - 2, BOX.y + 3, 1, BOX.h - 6, '#efe4c4');
     Font.draw(ctx, 'Merkbuch', BOX.x + 10, BOX.y + 7, '#f0c040');
+    // Ton ein/aus: Symbol antippen oder Taste T
+    var tr = tonRect();
+    Ton.drawIcon(r, tr.x + 3, tr.y + 2);
+    var tl = (Input.isTouch() ? 'Ton ' : 'T: Ton ') + (Ton.isOn() ? 'an' : 'aus');
+    Font.draw(ctx, tl, tr.x - Font.width(tl) - 3, BOX.y + 7, '#8a8496');
 
     if (entries.length === 0 && !standLines) {
       Font.draw(ctx, 'Noch keine Merks\u00e4tze geh\u00f6rt.', BOX.x + 10, BOX.y + 24, '#f6f0e2');
@@ -181,6 +210,12 @@ var Merkbuch = (function () {
         e.preventDefault();
         return;
       }
+      var tr = tonRect();
+      if (active && lx >= tr.x - 40 && lx < tr.x + tr.w + 4 && ly >= tr.y - 4 && ly < tr.y + tr.h + 2) {
+        Ton.toggle();
+        e.preventDefault();
+        return;
+      }
       // Offenes Buch antippen: obere Hälfte blättert zurück, untere weiter
       // (auf dem iPad ist das Steuerkreuz im Merkbuch ausgeblendet)
       if (active && lx >= BOX.x && lx < BOX.x + BOX.w && ly >= BOX.y && ly < BOX.y + BOX.h) {
@@ -206,6 +241,7 @@ var Merkbuch = (function () {
     count: function () { return entries.length; },
     // Spielstand-Seite einrichten (Schritt 4)
     setStand: function (lines, action) { standLines = lines; standAction = action; },
+    setReise: function (fn) { reise = fn; },
     atStand: atStand,
     isActive: function () { return active; }
   };

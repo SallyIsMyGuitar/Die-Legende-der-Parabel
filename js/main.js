@@ -16,6 +16,7 @@
 
   function useRest(target) {
     Hud.fill();
+    Ton.play('quelle');
     if (target.spawn) {
       lastRest = { screen: World.getScreen(), x: target.spawn.x, y: target.spawn.y, facing: target.spawn.facing };
     }
@@ -129,7 +130,9 @@
     if (bossesSt.lboss) World.setWaterGateOpen(true);
     // Sandsturm, Platten-Raeetsel und Schultor (aeltere Staende bleiben zu)
     if (st.sandsturm) World.setSandstormOpen(true);
-    if (st.schultor) World.setSchoolGateOpen(true);
+    // Schultor: auch offen, wenn der Sandtempel-Waechter besiegt ist (die
+    // Siegel-Szene oeffnet es erst nach dem Siegdialog; Neuladen mittendrin)
+    if (st.schultor || bossesSt.sboss) World.setSchoolGateOpen(true);
     finaleDone = !!st.finale;
     // Vorstellung je Boss-Raum; aeltere Staende kennen nur die Hoehle
     bossIntroDone = st.bossIntro && typeof st.bossIntro === 'object'
@@ -153,6 +156,11 @@
   function setupStandPage() {
     if (standSetupDone) return;
     standSetupDone = true;
+    // "Deine Reise" oben im Merkbuch: naechstes Ziel und bisherige Geschichte
+    Merkbuch.setReise(function () {
+      var p = { bosses: bossState(), finale: finaleDone };
+      return { ziel: Story.goal(p), chronik: Story.chronik(p) };
+    });
     Merkbuch.setStand(function () {
       return [
         'Richtig: ' + stats.right + '   Falsch: ' + stats.wrong,
@@ -223,10 +231,13 @@
     }
     var res = R.light(t.x, t.y);
     if (res === 'wrong') {
+      Ton.play('falsch');
       Dialog.open('', [wrongText + ' Der Punkt (' +
         Tasks.fmt(t.x) + '|' + Tasks.fmt(t.y) + ') liegt nicht auf der Parabel ' + R.FORMEL + '.']);
     } else if (res === 'solved') {
       saveGame();
+      Ton.play('gitter');
+      shake = 0.35;
       Dialog.open('', [solvedText]);
     }
   }
@@ -239,12 +250,16 @@
       Dialog.open('', ['Der Bildschirm kennt die Anschlüsse noch nicht. Lies zuerst alle drei Manometer am Druckrohr ab.']);
     } else if (res === 'stage1') {
       saveGame();
+      Ton.play('richtig');
       Dialog.open('', ['Die Parabel ' + Schaltwarte.term() + ' trifft alle drei Anschlüsse. Turbine 1 läuft an!',
         'Auf dem Bildschirm erscheint die Vorgabe für Turbine 2: Scheitel S(−1|−1) und a = 2.']);
     } else if (res === 'solved') {
       saveGame();
+      Ton.play('gitter');
+      shake = 0.35;
       Dialog.open('', ['Wasser strömt durch das Druckrohr, Turbine 2 läuft an. Mit lautem Ruck hebt sich das Gitter.']);
     } else if (res === 'wrong' || res === 'reset') {
+      Ton.play('falsch');
       var was = Schaltwarte.stufe() === 1 ? 'trifft nicht alle drei Anschlüsse' : 'hat nicht den Scheitel S(−1|−1) und a = 2';
       var t = ['Die Turbine stottert und bleibt stehen. Die Parabel ' + Schaltwarte.term() + ' ' + was + '.'];
       if (res === 'reset') {
@@ -312,9 +327,12 @@
     lastPlateTile = tx + ',' + ty;
     var res = Platten.press(x);
     if (res === 'wrong') {
+      Ton.play('falsch');
       Dialog.open('', ['Die Platte bei x = ' + Tasks.fmt(x) + ' versinkt \u2013 alle Platten kehren in den Boden zurück. Sie liegt nicht auf der Parabel ' + Platten.FORMEL + '. Das Gitter bleibt zu.']);
     } else if (res === 'solved') {
       saveGame();
+      Ton.play('gitter');
+      shake = 0.35;
       Dialog.open('', ['Beide Platten der Nullstellen sind gedrückt. Mit lautem Ruck hebt sich das Gitter zum Wächter.']);
     }
     // 'pressed' und 'already': Platte bleibt gedrueckt, kein Text
@@ -327,6 +345,8 @@
       function (tx, ty) { return World.isBlocked(tx, ty); });
     if (res === 'solved') {
       saveGame();
+      Ton.play('gitter');
+      shake = 0.35;
       Dialog.open('', ['Der Linsenstein rastet im Scheitel S(−2|−1) ein. Das Licht folgt jetzt der Parabel ' + Linse.FORMEL + '. Mit lautem Ruck hebt sich das Gitter.']);
     } else if (res === 'reset') {
       Dialog.open('', ['Klack! Die Druckplatte senkt sich, und der Linsenstein gleitet an seinen Platz im Ursprung zurück.']);
@@ -398,7 +418,9 @@
         'Mit mir bricht das letzte Siegel. Das Schultor im Dorf steht offen – dort wartet Graf Gerade mit den Lehrerinnen und Lehrern.',
         'Du erhältst das Wappen der Nullstellen. Der Sand weht dir den Weg frei.'
       ],
-      // nach dem Sieg: Das Schultor im Dorf oeffnet sich (Dungeon 5: Finale)
+      // nach dem Sieg: Das Schultor im Dorf oeffnet sich (Dungeon 5: Finale).
+      // deferWin: erst in der Siegel-Szene, wenn das letzte Siegel zerspringt
+      deferWin: true,
       onWin: function () { World.setSchoolGateOpen(true); }
     },
     aula: {
@@ -495,13 +517,18 @@
       saveGame();   // Statistik sofort sichern (der Sieg speichert unten nochmals)
       if (solved) {
         delete bossAttempts[akey];
+        Ton.play('treffer');
+        shake = 0.3;
         if (boss.damage() > 0) {
           // naechste feste Aufgabe nach kurzem Durchatmen
           run([{ dur: 0.5 }, { dur: 0, end: function () { startBossTask(); } }]);
         } else {
           boss.die();
+          Ton.play('sieg');
           wappens++;
-          if (BOSSES[room].onWin) BOSSES[room].onWin();
+          if (BOSSES[room].onWin && !BOSSES[room].deferWin) BOSSES[room].onWin();
+          // nach dem Siegdialog: im Dorf zerbricht ein Siegel am Schultor
+          if (SEAL_INDEX[room] !== undefined) sealPending = room;
           saveGame();   // nach dem Dungeon automatisch speichern
           if (room === 'aula') finaleTalkPending = true;   // danach: Abspann
           run([
@@ -596,6 +623,7 @@
         if (!joker) stats.right++;
         // Herz-Drop nur bei richtiger Antwort im ersten Versuch, nie mit Schwert
         Enemies.defeat(enemy, !joker && attempt === 1);
+        Ton.play(joker ? 'zerbrechen' : 'besiegt');
         saveGame();
         var texts = [];
         if (joker) texts.push('Dein Schwert zerbricht. Der Gegner weicht zurück \u2013 diesmal ohne Rechnung.');
@@ -620,6 +648,7 @@
   // geht es danach zur letzten Rastquelle.
   function hurt(source) {
     Hud.loseHeart();
+    Ton.play('herz');
     Player.blink(Config.PLAYER_BLINK);
     var steps = knockbackSteps(source);
     if (Hud.getHearts() === 0) {
@@ -653,13 +682,14 @@
       chestDone[screen] = true;
       // Aufgabe ist zu: Deckel klappt auf, Schwert steigt auf, dann der Text
       run([
-        { dur: 0.3, tick: function (p) { World.setChestOpen(p); } },
+        { dur: 0.3, start: function () { Ton.play('truhe'); }, tick: function (p) { World.setChestOpen(p); } },
         { dur: 0.7, start: function () { chestSword = { x: pos.x, y: pos.y, p: 0 }; },
           tick: function (p) { chestSword.p = p; } },
         { dur: 0.3 },
         { dur: 0, end: function () {
           chestSword = null;
           Sword.give();   // Schwert wandert in den Slot im HUD
+          Ton.play('schwert');
           saveGame();
           Dialog.open('Truhe', [
             'Du l\u00f6st das R\u00e4tsel und \u00f6ffnest die Truhe.',
@@ -713,8 +743,8 @@
       var c = dietlChoices();
       if (!c.length) return;
       var gabe = c[Math.floor(Math.random() * c.length)];
-      if (gabe === 'herz') Hud.heal(1);
-      else Sword.give();   // Schwert wandert in den Slot im HUD
+      if (gabe === 'herz') { Hud.heal(1); Ton.play('quelle'); }
+      else { Sword.give(); Ton.play('schwert'); }   // Schwert wandert in den Slot im HUD
       dietlRewards++;
       saveGame();
       Dialog.open('Herr Dietl', gabe === 'herz' ? Dietl.TEXTE.herz : Dietl.TEXTE.schwert);
@@ -745,6 +775,14 @@
     if (t) Dialog.open(t.name, textsFor(t));
   }
 
+  // Neues Spiel: erst der Prolog (story.js, B ueberspringt), dann Mama
+  function startNewGame() {
+    Story.startProlog(function () {
+      Input.clearPressed();   // letzter Tastendruck blaettert Mama nicht weiter
+      startMama();
+    });
+  }
+
   // --- Titelbild: Neues Spiel oder Weiterspielen ---------------------------
   // phase 'menu' | 'confirm' (Spielstand wirklich löschen?) | null = Spiel läuft
   var saved = Save.read();
@@ -755,7 +793,7 @@
     if (title.phase === 'menu') {
       if (Input.pressed('a')) {
         if (saved) applyState(saved);
-        else startMama();  // neues Spiel ohne Spielstand: Mama spricht sofort
+        else startNewGame();  // neues Spiel ohne Spielstand: Prolog, dann Mama
         title = null;
         // Endboss besiegt, Abspann aber nicht zu Ende gesehen (z. B. Seite
         // waehrend des Finales neu geladen): Finale mit dem Abspann fortsetzen.
@@ -772,7 +810,7 @@
         Save.clear();      // neu beginnen: Start im Elternhaus (bewusst, mit Rueckfrage)
         saved = null;
         title = null;
-        startMama();       // Gespräch mit Mama startet automatisch
+        startNewGame();    // Prolog, dann startet das Gespräch mit Mama
       } else if (Input.pressed('b')) {
         title.phase = 'menu';
       }
@@ -791,36 +829,92 @@
     Font.draw(ctx, text, Math.floor((W - Font.width(text)) / 2), y, color);
   }
 
+  // Lautsprecher-Symbol oben rechts (Titelbild): antippen oder T schaltet den Ton
+  var TON_RECT = { x: W - 22, y: 4, w: 18, h: 14 };
+  function drawTonButton(r) {
+    var ctx = r.getCtx();
+    r.px(TON_RECT.x, TON_RECT.y, TON_RECT.w, TON_RECT.h, 'rgba(14,18,32,0.6)');
+    Ton.drawIcon(r, TON_RECT.x + 4, TON_RECT.y + 3);
+    if (!Input.isTouch()) Font.draw(ctx, 'T: Ton ' + (Ton.isOn() ? 'an' : 'aus'), TON_RECT.x - 52, TON_RECT.y + 3, '#c8c0b0');
+  }
+
   function drawTitle(r, now) {
     var ctx = r.getCtx();
-    r.px(0, 0, W, H, 'rgba(10,8,16,0.78)');
-    centerText(ctx, 'Die Legende', 38, '#f0c040', true);
-    centerText(ctx, 'der Parabel', 62, '#f0c040', true);
-    // kleine Parabel als Zierde
-    for (var x = -30; x <= 30; x++) {
-      var y = Math.round(x * x / 30);
-      r.px(W / 2 + x, 112 - y, 1, 1, '#efe4c4');
-    }
-    r.px(W / 2 - 1, 111, 3, 3, '#f0c040');
+    Story.drawTitleBackdrop(r, now);   // Nachtszene: Dorf, Schulruine, Lichtlinien, Parabelbogen
+    centerText(ctx, 'Die Legende', 26, '#2a1a08', true);
+    centerText(ctx, 'der Parabel', 50, '#2a1a08', true);
+    centerText(ctx, 'Die Legende', 24, '#f0c040', true);
+    centerText(ctx, 'der Parabel', 48, '#f0c040', true);
     var blinkOn = Math.floor(now / 500) % 2 === 0;
     if (title.phase === 'menu') {
       if (saved) {
-        centerText(ctx, 'A: Weiterspielen', 130, blinkOn ? '#f6f0e2' : '#c8c0b0');
-        centerText(ctx, 'B: Neues Spiel', 144, '#8a8496');
+        centerText(ctx, 'A: Weiterspielen', 160, blinkOn ? '#f6f0e2' : '#c8c0b0');
+        centerText(ctx, 'B: Neues Spiel', 174, '#8a8496');
       } else {
-        centerText(ctx, 'A: Spiel starten', 136, blinkOn ? '#f6f0e2' : '#c8c0b0');
+        centerText(ctx, 'A: Spiel starten', 166, blinkOn ? '#f6f0e2' : '#c8c0b0');
       }
     } else {
-      centerText(ctx, 'Spielstand löschen und neu beginnen?', 130, '#f6f0e2');
-      centerText(ctx, 'A: Ja, neu beginnen   B: Nein', 144, '#8a8496');
+      centerText(ctx, 'Spielstand löschen und neu beginnen?', 160, '#f6f0e2');
+      centerText(ctx, 'A: Ja, neu beginnen   B: Nein', 174, '#8a8496');
     }
-    centerText(ctx, 'Der Spielstand bleibt nur auf diesem Gerät.', 196, '#8a8496');
+    centerText(ctx, 'Der Spielstand bleibt nur auf diesem Gerät.', 204, '#8a8496');
+    drawTonButton(r);
   }
+
+  // Tippen auf das Lautsprecher-Symbol des Titelbilds
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!title) return;
+    var rc = canvas.getBoundingClientRect();
+    var lx = (e.clientX - rc.left) / rc.width * W, ly = (e.clientY - rc.top) / rc.height * H;
+    if (lx >= TON_RECT.x - 4 && lx < TON_RECT.x + TON_RECT.w + 4 && ly >= 0 && ly < TON_RECT.y + TON_RECT.h + 4) {
+      Ton.toggle();
+      e.preventDefault();
+    }
+  });
 
   // --- Abläufe: Folge von Schritten mit Dauer (Sekunden) -------------------
   // Während ein Ablauf läuft, ist die Steuerung gesperrt.
   var seq = null;
   var fade = 0;            // 0 = klar, 1 = schwarz
+  var shake = 0;           // Sekunden Bildschirmwackeln (Boss-Treffer, Gitter, Siegel)
+  var lastArea;            // zuletzt eingeblendete Gegend (Ortsnamen, story.js)
+
+  // --- Siegel-Szene: Nach jedem der vier Waechter zerbricht im Dorf ein
+  // Siegel am Schultor. Kurz ins Dorf blenden (ohne Spielfigur), Siegel
+  // gluehen und zerspringen lassen, dann zurueck in den Boss-Raum.
+  var SEAL_INDEX = { dboss: 0, lboss: 1, wboss: 2, sboss: 3 };
+  var sealPending = null;  // Boss-Raum, dessen Siegel nach dem Siegdialog bricht
+  var cutscene = null;     // { i, phase: 'glow' | 'burst' | 'after', p, cap }
+
+  function startSealScene(room) {
+    var i = SEAL_INDEX[room];
+    var back = { screen: World.getScreen(), x: Player.getX(), y: Player.getY(), facing: Player.getFacing() };
+    run([
+      { dur: 0.5, tick: function (p) { fade = p; } },
+      { dur: 0, end: function () {
+        cutscene = { i: i, phase: 'glow', p: 0, cap: 0 };
+        World.setScreen('start');
+      } },
+      { dur: 0.5, tick: function (p) { fade = 1 - p; cutscene.cap = p; } },
+      { dur: 1.1, tick: function (p) { cutscene.p = p; } },
+      { dur: 0.9, start: function () {
+        cutscene.phase = 'burst'; cutscene.p = 0;
+        Ton.play('siegel');
+        shake = 0.45;
+        // letztes Siegel: jetzt erst springt das Schultor auf
+        if (BOSSES[room].deferWin) { BOSSES[room].onWin(); saveGame(); }
+      }, tick: function (p) { cutscene.p = p; } },
+      { dur: 1.6, start: function () { cutscene.phase = 'after'; } },
+      { dur: 0.5, tick: function (p) { fade = p; cutscene.cap = 1 - p; } },
+      { dur: 0, end: function () {
+        cutscene = null;
+        World.setScreen(back.screen);
+        Player.setPosition(back.x, back.y, back.facing);
+        saveGame();
+      } },
+      { dur: 0.5, tick: function (p) { fade = 1 - p; } }
+    ]);
+  }
   var doorClip = null;     // Spielfigur wird in dieser Türöffnung nachgezeichnet
   var slide = null;        // laufender Bildschirmwechsel
 
@@ -969,6 +1063,7 @@
 
   // Dungeon betreten: Abblende, Eingangshalle, wieder aufblenden
   function enterDungeon(room) {
+    Ton.play('tuer');
     run([
       { dur: 0.25, tick: function (p) { fade = p; } },
       { dur: 0, end: function () {
@@ -998,6 +1093,7 @@
     var b = w.building;
     var startX = Player.getX(), y0 = Player.getY();
     var targetX = b.door * Render.TILE;
+    Ton.play('tuer');
     run([
       { dur: 0.25, tick: function (p) {
         World.setDoorOpen(b, p);
@@ -1020,6 +1116,7 @@
   function leaveHouse(w) {
     var b = w.building;
     var outY = (b.y + b.h) * Render.TILE;
+    Ton.play('tuer');
     run([
       { dur: 0.25, tick: function (p) { fade = p; } },
       { dur: 0, end: function () {
@@ -1102,7 +1199,8 @@
     World.drawGround(Render, now);
     // Spielfigur, Gegner, Wächter und Herr Späth nach Tiefe mit den Objekten
     // (Häuser, Brunnen, Zaun …) zeichnen; Reihenfolge wie bisher bei gleicher Höhe
-    var actors = [{ y: Player.getY(), draw: function () { Player.draw(Render); } }];
+    // in der Siegel-Szene bleibt die Spielfigur unsichtbar (sie ist im Boss-Raum)
+    var actors = cutscene ? [] : [{ y: Player.getY(), draw: function () { Player.draw(Render); } }];
     if (World.isOutdoor() || Enemies.hasScreen(here))
       actors = actors.concat(Enemies.actors(Render, now, here));
     var bossDraw = Boss.of(here);
@@ -1196,7 +1294,21 @@
     lastTime = now;
 
     var target = null;
+    if (shake > 0) shake = Math.max(0, shake - dt);
+    Story.updateBanner(dt);
     if (title) updateTitle();
+    // Prolog vor einem neuen Spiel (story.js): A weiter, B ueberspringt
+    if (Story.isPrologActive()) {
+      Story.updateProlog(dt, Input);
+      if (Story.isPrologActive()) {
+        Input.setDpadVisible(false);
+        Input.setLabels('Weiter', 'Überspringen');
+        Story.drawProlog(Render, now);
+        Input.clearPressed();
+        requestAnimationFrame(loop);
+        return;
+      }
+    }
     if (Abspann.isActive()) {
       Abspann.update(dt, Input);
       var aact = currentActions(null);
@@ -1216,7 +1328,6 @@
       var tact = currentActions(null);
       Input.setDpadVisible(false);
       Input.setLabels(tact.a, tact.b);
-      drawScene(now);
       drawTitle(Render, now);
       Input.clearPressed();
       requestAnimationFrame(loop);
@@ -1248,6 +1359,10 @@
     } else if (dietlQuizPending) {
       dietlQuizPending = false;
       startDietlQuiz();   // Gespräch mit Herrn Dietl beendet: jetzt die Frage
+    } else if (sealPending && !Dialog.isActive()) {
+      var sealRoom = sealPending;
+      sealPending = null;
+      startSealScene(sealRoom);   // Siegdialog beendet: im Dorf bricht ein Siegel
     } else if (finaleTalkPending && !Dialog.isActive()) {
       finaleTalkPending = false;
       startAbspann();     // Siegdialog des Grafen beendet: der Abspann läuft
@@ -1321,7 +1436,7 @@
             }
             Dialog.open(target.name, textsFor(target));
             // Gehoerter Merksatz landet automatisch im Merkbuch
-            if (target.merk && Merkbuch.add(target.merk)) saveGame();
+            if (target.merk && Merkbuch.add(target.merk)) { saveGame(); Ton.play('merk'); }
           }
           target = null;
         }
@@ -1376,18 +1491,38 @@
       }
     }
 
+    // Ortsnamen einblenden, sobald eine neue Gegend betreten wird
+    if (!cutscene) {
+      var area = Story.areaOf(World.getScreen());
+      if (area && area !== lastArea) { lastArea = area; Story.showBanner(area, finaleDone); }
+    }
+
+    var sctx = Render.getCtx();
+    if (shake > 0) {
+      sctx.save();
+      var amp = Math.min(3, shake * 8);
+      sctx.translate(Math.round((Math.random() - 0.5) * amp), Math.round((Math.random() - 0.5) * amp));
+    }
     drawScene(now);
     if (!slide) drawBann(Render, now);
+    if (shake > 0) sctx.restore();
     Fx.draw(Render, now, World.isOutdoor());
+    if (cutscene) {
+      Story.drawSealBreak(Render, now, cutscene.i, cutscene.phase, cutscene.p);
+      Story.drawSealCaption(Render, cutscene.i, cutscene.cap);
+    }
     if (target) Dialog.drawHint(Render, target.hintX, target.hintY, now);
-    Hud.draw(Render);
-    Sword.draw(Render);
-    Merkbuch.drawHud(Render);
+    if (!cutscene) {
+      Hud.draw(Render);
+      Sword.draw(Render);
+      Merkbuch.drawHud(Render);
+      if (!Merkbuch.isActive() && !TaskUi.isActive()) Story.drawBanner(Render);
+    }
     // Belegung von A/B: im HUD (PC) und unter den Touch-Tasten (iPad)
     var act = currentActions(target);
     Input.setDpadVisible(act.dpad);
     Input.setLabels(act.a, act.b);
-    if (!TaskUi.isActive() && !Merkbuch.isActive() && !TestPage.isActive()) drawKeyHints(Render, act);
+    if (!cutscene && !TaskUi.isActive() && !Merkbuch.isActive() && !TestPage.isActive()) drawKeyHints(Render, act);
     Dialog.draw(Render);
     if (repeatAsk) drawRepeatAsk(Render);
     TestPage.draw(Render);

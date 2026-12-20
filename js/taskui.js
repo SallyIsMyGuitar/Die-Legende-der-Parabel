@@ -215,6 +215,7 @@ var TaskUi = (function () {
   function checkAnswer() {
     if (task.auswahl) {
       if (choiceSel === task.loesung) {
+        Ton.play('richtig');
         phase = 'right';
         phaseTime = 0;
       } else {
@@ -229,6 +230,7 @@ var TaskUi = (function () {
           return;
         }
       }
+      Ton.play('richtig');
       phase = 'right';
       phaseTime = 0;
       return;
@@ -249,6 +251,7 @@ var TaskUi = (function () {
         return;
       }
     }
+    Ton.play('richtig');
     phase = 'right';
     phaseTime = 0;
   }
@@ -264,6 +267,7 @@ var TaskUi = (function () {
 
   function onWrong() {
     errors++;
+    Ton.play('falsch');
     phaseTime = 0;
     if (onResult) {
       // Kampf/Truhe: Herz geht erst nach dem Schliessen verloren (main.js).
