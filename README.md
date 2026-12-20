@@ -26,6 +26,8 @@ Die Schule im Dorf ist zerstört, die Lehrerinnen und Lehrer werden darin gefang
 - **Fehler:** Eine falsche Antwort kostet ein Herz. Ab dem 2. Versuch erscheint ein Hinweis, nach dem 3. Fehlversuch die Lösung.
 - **Merkbuch:** Alle Merksätze der Figuren landen automatisch im Merkbuch.
 - **Schwert:** Das Schwert gibt es aus freiwilligen Rätsel-Truhen. Es überspringt eine Aufgabe und zerbricht danach, bei Bossen wirkt es nicht.
+- **Erzählung:** Ein Prolog in Bildern erzählt vor dem ersten Spiel, wie die Schule zerstört wurde. Beim Betreten einer neuen Gegend erscheint ihr Name, und nach jedem Wächter zeigt eine kurze Szene, wie im Dorf ein Siegel am Schultor zerbricht. Das Merkbuch nennt oben das nächste Ziel und fasst die Reise bisher zusammen.
+- **Ton:** Kurze Soundeffekte, standardmäßig aus. Einschalten mit T oder über das Lautsprecher-Symbol (Titelbild, Merkbuch).
 
 ## Starten
 
@@ -43,6 +45,7 @@ Die Schule im Dorf ist zerstört, die Lehrerinnen und Lehrer werden darin gefang
 | B: Abbrechen, Schließen | Esc / Rücktaste | blaue Taste |
 | Merkbuch | M | Buch-Taste |
 | Schwert | E | Schwert-Taste |
+| Ton an/aus | T | Lautsprecher-Symbol (Titelbild, Merkbuch) |
 
 Gespräche werden immer mit A bis zum Ende durchgeklickt, B bricht sie nicht ab.
 
@@ -74,5 +77,6 @@ Gespräche werden immer mit A bis zum Ende durchgeklickt, B bricht sie nicht ab.
 | Dungeons | `dungeon.js`, `turm.js`, `wasser.js`, `sandtempel.js`, `schule.js` |
 | Rätsel | `raetsel.js`, `spiegel.js`, `schaltwarte.js`, `platten.js` |
 | Merkbuch, Speichern, Abspann | `merkbuch.js`, `save.js`, `codepanel.js`, `abspann.js` |
+| Erzählung und Ton | `story.js` (Titelbild, Prolog, Ortsnamen, Siegel-Szene, Reise), `ton.js` |
 
 Projektregeln, Story-Entscheidungen und freigegebene Texte stehen in [`AGENTS.md`](AGENTS.md).

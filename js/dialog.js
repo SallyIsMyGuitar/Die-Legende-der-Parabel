@@ -42,7 +42,10 @@ var Dialog = (function () {
     if (!active) return;
     time += dt;
     var len = pageLength(page);
+    var vorher = Math.floor(shown);
     if (shown < len) shown = Math.min(len, shown + SPEED * dt);
+    // leises Tippgeraeusch beim Einlaufen des Textes (nur mit Ton)
+    if (Math.floor(shown) !== vorher && Math.floor(shown) % 3 === 0) Ton.play('blip');
     if (input.pressed('a')) {
       if (shown < len) {
         shown = len;
