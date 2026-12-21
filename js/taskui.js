@@ -505,8 +505,9 @@ var TaskUi = (function () {
         }
       }
       if (phase === 'solution') drawSolution(ctx, 162, 3);
-      var cfuss = onResult ? 'A: pr\u00fcfen' : 'A: pr\u00fcfen  B: abbrechen';
-      if (phase === 'solution') cfuss = 'A: weiter';
+      var ka = Input.key('a'), kb = Input.key('b');
+      var cfuss = onResult ? ka + ': pr\u00fcfen' : ka + ': pr\u00fcfen  ' + kb + ': abbrechen';
+      if (phase === 'solution') cfuss = ka + ': weiter';
       if (onResult && !abortable && !bossMode && Sword.has()) cfuss += swordHint();
       Font.draw(ctx, cfuss, BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
       return;
@@ -530,10 +531,11 @@ var TaskUi = (function () {
         }
       }
       if (phase === 'solution') drawSolution(ctx, GRAPH_TEXT_Y, 3);
-      var gfuss = onResult ? 'A/OK: pr\u00fcfen' : 'A/OK: pr\u00fcfen  B: abbrechen';
+      var gka = Input.key('a'), gkb = Input.key('b');
+      var gfuss = onResult ? gka + '/OK: pr\u00fcfen' : gka + '/OK: pr\u00fcfen  ' + gkb + ': abbrechen';
       // Hinweis nur, wo das Schwert wirkt (nicht bei Truhe und Boss)
       if (onResult && !abortable && !bossMode && Sword.has()) gfuss += swordHint();
-      if (phase === 'solution') gfuss = 'A: weiter';
+      if (phase === 'solution') gfuss = gka + ': weiter';
       Font.draw(ctx, gfuss, BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
       return;
     }
@@ -590,7 +592,8 @@ var TaskUi = (function () {
         Font.draw(ctx, label, kr.x + Math.floor((kr.w - Font.width(label)) / 2), kr.y + 5, '#f6f0e2');
       }
     }
-    var fuss = onResult ? 'A/OK: prüfen  <: löschen' : 'A/OK: prüfen  B: abbrechen';
+    var fka = Input.key('a');
+    var fuss = onResult ? fka + '/OK: prüfen  <: löschen' : fka + '/OK: prüfen  ' + Input.key('b') + ': abbrechen';
     // Hinweis nur, wo das Schwert wirkt (nicht bei Truhe und Boss)
     if (onResult && !abortable && !bossMode && Sword.has()) fuss += swordHint();
     Font.draw(ctx, fuss, BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
@@ -715,10 +718,10 @@ var TaskUi = (function () {
     for (var i = 0; i < 4; i++) r.px(x + i, y + i, 1, 8 - 2 * i, '#f0c040');
   }
 
-  // Hinweis auf das Schwert im Fuß der Box: am PC Taste E, auf dem iPad
+  // Hinweis auf das Schwert im Fuß der Box: am PC Taste P, auf dem iPad
   // die Taste „Schwert“ (bzw. der Schwert-Platz im HUD)
   function swordHint() {
-    return Input.isTouch() ? '  Schwert-Taste' : '  E: Schwert';
+    return Input.isTouch() ? '  Schwert-Taste' : '  P: Schwert';
   }
 
   // Kleiner grüner Haken (Form, nicht nur Farbe)

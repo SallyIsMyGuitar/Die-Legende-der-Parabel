@@ -1,7 +1,7 @@
 // merkbuch.js: Merksaetze der Erklaer-NPCs sammeln und nachblaettern
 // Alles Gehoerte landet automatisch hier (je Eintrag genau einmal).
 // Das Buch laesst sich jederzeit oeffnen, auch mitten in einer Aufgabe:
-// Taste M, Buch-Symbol im HUD (links neben dem Schwert-Platz), B schliesst.
+// Taste O (oder M), Buch-Symbol im HUD (links neben dem Schwert-Platz), B schliesst.
 var Merkbuch = (function () {
   'use strict';
 
@@ -194,7 +194,7 @@ var Merkbuch = (function () {
     // Bedienhinweis passend zum Gerät (iPad: Tippen statt Tasten M und Hoch/Runter)
     var fuss = Input.isTouch()
       ? 'Oben/unten tippen: bl\u00e4ttern  B: schlie\u00dfen'
-      : 'M: auf/zu  Hoch/Runter: bl\u00e4ttern  B: schlie\u00dfen';
+      : 'O: auf/zu  Hoch/Runter: bl\u00e4ttern  L: schlie\u00dfen';
     Font.draw(ctx, fuss, BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
   }
 

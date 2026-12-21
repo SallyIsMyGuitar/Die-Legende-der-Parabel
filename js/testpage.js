@@ -169,7 +169,7 @@ var TestPage = (function () {
         drawArrow(r, 24, MORE_Y + 1, 1);
         Font.draw(ctx, 'weitere Einträge (' + (list.length - bis) + ')', 34, MORE_Y, '#8a8496');
       }
-      Font.draw(ctx, Input.isTouch() ? 'Antippen: zeigen  B: schließen' : 'A: zeigen  B: schließen', 8, Render.HEIGHT - 22, '#8a8496');
+      Font.draw(ctx, Input.isTouch() ? 'Antippen: zeigen  B: schließen' : Input.key('a') + ': zeigen  ' + Input.key('b') + ': schließen', 8, Render.HEIGHT - 22, '#8a8496');
       Font.draw(ctx, 'Für die Lehrkraft', 8, Render.HEIGHT - 12, '#8a8496');
     } else {
       var max = Math.min(lines.length, scroll + 9);
@@ -178,7 +178,7 @@ var TestPage = (function () {
         Font.draw(ctx, lines[k], 10, 24 + (k - scroll) * 10, isLoesung ? '#7ec97e' : '#f6f0e2');
       }
       if (Input.isTouch()) Font.draw(ctx, 'Oben/unten tippen: blättern', 8, Render.HEIGHT - 22, '#8a8496');
-      Font.draw(ctx, 'A: neue Zahlen  B: zurück', 8, Render.HEIGHT - 12, '#8a8496');
+      Font.draw(ctx, Input.key('a') + ': neue Zahlen  ' + Input.key('b') + ': zurück', 8, Render.HEIGHT - 12, '#8a8496');
     }
   }
 

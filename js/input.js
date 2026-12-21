@@ -6,6 +6,9 @@ var Input = (function () {
   var litButtons = {}; // visuelles Aufleuchten der Aktionstasten
   var pressedOnce = {}; // einmalige Tastendrücke, werden von pressed() verbraucht
 
+  var KEY_NAMES = { a: 'K', b: 'L', book: 'O', sword: 'P' };
+  var TOUCH_NAMES = { a: 'A', b: 'B', book: 'Buch', sword: 'Schwert' };
+
   var keyMap = {
     ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
     KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right'
@@ -19,24 +22,32 @@ var Input = (function () {
       e.preventDefault();
       return;
     }
-    // A = Enter oder Leertaste, B = Esc oder Rücktaste
-    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+    // Belegung am PC (rechte Hand, wie die Tastenraute am Gamepad):
+    //   K = A (Interagieren, Bestätigen)   L = B (Zurück, Abbrechen)
+    //   O = Merkbuch                       P = Schwert
+    //   Esc = B, beim freien Laufen Pausenmenü
+    // Still weiter gültig (für Spielen mit den Pfeiltasten): Enter/Leertaste = A,
+    // Rücktaste = B, M = Merkbuch, E = Schwert
+    if (e.code === 'KeyK' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
       e.preventDefault();
       if (!e.repeat) lightButton('a');
-    } else if (e.code === 'Escape') {
+    } else if (e.code === 'KeyL') {
       e.preventDefault();
       if (!e.repeat) lightButton('b');
+    } else if (e.code === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) { lightButton('b'); pressedOnce.menu = true; }
     } else if (e.code === 'Backspace') {
       e.preventDefault();
       // Rücktaste = B; zusätzlich 'del', damit die Aufgabenbox eine Ziffer löschen kann
       if (!e.repeat) { lightButton('b'); pressedOnce.del = true; }
-    } else if (e.code === 'KeyE') {
+    } else if (e.code === 'KeyP' || e.code === 'KeyE') {
       // Schwert (Joker) in einer Aufgabe einsetzen
       if (!e.repeat) pressedOnce.sword = true;
     } else if (e.code === 'KeyT') {
       // Ton ein/aus (ton.js); wirkt sofort, auch auf dem Titelbild
       if (!e.repeat && typeof Ton !== 'undefined') Ton.toggle();
-    } else if (e.code === 'KeyM') {
+    } else if (e.code === 'KeyO' || e.code === 'KeyM') {
       // Merkbuch jederzeit oeffnen und schliessen
       if (!e.repeat) pressedOnce.book = true;
     }
@@ -231,6 +242,12 @@ var Input = (function () {
     init: init,
     setSuspended: setSuspended,
     isTouch: function () { return document.body.classList.contains('touch'); },
+    // Name einer Taste für Hinweistexte: am PC die Tastaturtaste, auf dem iPad
+    // die Touch-Taste (a, b, book, sword)
+    key: function (btn) {
+      var touch = document.body.classList.contains('touch');
+      return (touch ? TOUCH_NAMES : KEY_NAMES)[btn];
+    },
     setDpadVisible: setDpadVisible,
     setLabels: setLabels,
     isDown: function (dir) { return !!held[dir]; },

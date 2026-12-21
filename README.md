@@ -40,12 +40,15 @@ Die Schule im Dorf ist zerstört, die Lehrerinnen und Lehrer werden darin gefang
 
 | Aktion | PC | iPad |
 |---|---|---|
-| Bewegen | Pfeiltasten / WASD | Steuerkreuz links unten |
-| A: Reden, Weiter, Bestätigen | Enter / Leertaste | rote Taste |
-| B: Abbrechen, Schließen | Esc / Rücktaste | blaue Taste |
-| Merkbuch | M | Buch-Taste |
-| Schwert | E | Schwert-Taste |
+| Bewegen | WASD / Pfeiltasten | Steuerkreuz links unten |
+| A: Reden, Weiter, Bestätigen | K | rote Taste |
+| B: Abbrechen, Schließen | L | blaue Taste |
+| Merkbuch | O | Buch-Taste |
+| Schwert | P | Schwert-Taste |
+| Pausenmenü mit Tastenübersicht | Esc | – |
 | Ton an/aus | T | Lautsprecher-Symbol (Titelbild, Merkbuch) |
+
+Am PC liegen die Aktionen auf K, L, O und P (rechte Hand, wie die Tastenraute am Gamepad). Enter und Leertaste wirken zusätzlich als A, Esc und Rücktaste als B, M öffnet ebenfalls das Merkbuch. So lässt sich auch mit den Pfeiltasten spielen.
 
 Gespräche werden immer mit A bis zum Ende durchgeklickt, B bricht sie nicht ab.
 
