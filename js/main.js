@@ -380,8 +380,8 @@
       ],
       victory: [
         'Mit einem heißen Aufblitzen kehrt das Licht in den Spiegel zurück. Der Bann über dem Turm zerbricht.',
-        'Ich war die Laterne des Turms, verzaubert vom Grafen. Er fürchtet nichts mehr als einen leuchtenden Scheitelpunkt.',
-        'Hast du das Wasserkraftwerk im Osten gesehen? Sein Tor trägt das Siegel des Grafen. Erst wenn du es bannst, zeigt sich der nächste Wächter.',
+        'Ich war die Laterne des Turms, verzaubert vom Grafen. Er fürchtet nichts mehr als einen leuchtenden Scheitel.',
+        'Mit mir ist auch das Siegel am Tor des Wasserkraftwerks zerbrochen. Folge der Küste nach Osten – dort wartet der nächste Wächter.',
         'Du erhältst das Wappen der Scheitelform. Das zweite Siegel am Schultor ist gebrochen.'
       ],
       // nach dem Sieg: der Leuchtturm draussen leuchtet wieder und
@@ -398,7 +398,7 @@
       victory: [
         'Die Turbinen setzen sich in Bewegung, das Wasser rauscht wieder. Der Bann über dem Kraftwerk zerbricht.',
         'Ich bin das Turbinenrad des Kraftwerks, verzaubert vom Grafen. Meine Schaufeln sind gebogen wie Parabeln – das konnte er nicht dulden.',
-        'Hast du vom Sandsturm im Westen gehört? Er trägt sein Siegel. Erst wenn du ihn bannst, öffnet sich der Weg zum letzten Wächter.',
+        'Mit mir legt sich auch der Sandsturm westlich eures Dorfes – er trug das Siegel des Grafen. Dahinter, in der Wüste, wartet der letzte Wächter.',
         'Du erhältst das Wappen der allgemeinen Form. Das dritte Siegel ist gebrochen – nur eines hält das Schultor noch.'
       ],
       // nach dem Sieg: Der Sandsturm im Westen loest sich auf
@@ -414,7 +414,7 @@
       ],
       victory: [
         'Der Bann zerbricht, und der Sand rieselt willenlos in sanften Bögen.',
-        'Ich bin die Sanduhr des Tempels, verzaubert vom Grafen. Er glaubte, selbst die Zeit müsse gradlinig verfallen.',
+        'Ich bin die Sanduhr des Tempels, verzaubert vom Grafen. Er glaubte, selbst die Zeit müsse geradlinig verfallen.',
         'Mit mir bricht das letzte Siegel. Das Schultor im Dorf steht offen – dort wartet Graf Gerade mit den Lehrerinnen und Lehrern.',
         'Du erhältst das Wappen der Nullstellen. Der Sand weht dir den Weg frei.'
       ],
