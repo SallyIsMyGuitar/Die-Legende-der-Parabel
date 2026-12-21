@@ -59,7 +59,7 @@ var Dietl = (function () {
       h: 'Die Nachbarin hat es dir verraten.' },
     { f: 'Wo landen die Merksätze, die du unterwegs hörst?',
       a: ['Im Merkbuch', 'In der Truhe', 'Auf dem Schild'],
-      h: 'Taste M oder das Buch-Symbol oben rechts.' },
+      h: 'Taste O oder das Buch-Symbol oben rechts.' },
     { f: 'Wie viele Herzen hast du höchstens?',
       a: [String(Config.HEARTS_MAX), String(Config.HEARTS_MAX - 1), String(Config.HEARTS_MAX + 1)],
       h: 'Zähle die Herzen oben links.' },

@@ -65,6 +65,7 @@ Ein Mathe-Übungsspiel als Top-Down-Abenteuer im Stil eines modernen 2D-Zelda (O
   - `dietl.js`: Versteck von Herrn Dietl (Bildschirm `dietl` östlich der Ruine), Fragen zur Spielwelt und Texte; Ablauf in `main.js` (`talkDietl`)
   - `player.js`: Spielfigur, Bewegung, Laufanimation; Wand-Kollisionsbox als Konstanten (`HITBOX_*`, `CORNER_ASSIST`), getrennt von Treffer-/Interaktions-Checks
   - `dialog.js`: Textbox und Sprechblasen-Hinweis
+  - `pause.js`: Pausenmenü am PC (Esc) mit Tastenübersicht
   - `fx.js`: Atmosphäre (Wolkenschatten, Schmetterlinge, Vignette)
   - `hud.js`: Herzen (mit Animation beim Herzverlust) und Gegenstandsplätze
   - `enemies.js`: Gegner, Bewegung, Besiegt-Animation, Herz-Drops
@@ -83,10 +84,12 @@ Ein Mathe-Übungsspiel als Top-Down-Abenteuer im Stil eines modernen 2D-Zelda (O
 ## Steuerung
 
 - **Bewegen:** Pfeiltasten oder WASD; auf dem iPad halbtransparentes Steuerkreuz links unten.
-- **A = Enter oder Leertaste**, auf dem iPad rote runde Taste (links unten in der Tastengruppe rechts). A spricht Figuren an, blättert im Dialog weiter und bestätigt.
-- **B = Esc oder Rücktaste**, auf dem iPad blaue runde Taste (rechts oben in der Tastengruppe). B bricht ab bzw. schließt (Merkbuch, Testseite, Truhen-Rätsel, Rückfragen) – aber nie ein Gespräch. Die Rücktaste löscht in Aufgaben zusätzlich eine Ziffer.
-- **M = Merkbuch, E = Schwert**; auf dem iPad eigene runde Tasten „Buch“ und „Schwert“ über A/B (zusätzlich lassen sich die HUD-Plätze antippen).
-- **Tastenbelegung sichtbar:** Am PC tragen Buch- und Schwert-Platz im HUD die Schilder „M“ und „E“, darunter steht rechts die aktuelle Aktion („Enter: Reden“, „Esc: Schließen“ …). Auf dem iPad steht die aktuelle Aktion unter den Tasten A und B.
+- **Tastatur am PC (Dezember 2026, vom Nutzer vorgegeben):** WASD oder Pfeiltasten bewegen, die Aktionen liegen auf K, L, O und P (rechte Hand, wie die Tastenraute am Gamepad). Stilles Zusatz-Mapping für Spielen mit den Pfeiltasten: Enter/Leertaste = A, Rücktaste = B, M = Merkbuch, E = Schwert; angezeigt werden nur K, L, O, P.
+- **A = K**, auf dem iPad rote runde Taste (links unten in der Tastengruppe rechts). A spricht Figuren an, blättert im Dialog weiter und bestätigt.
+- **B = L (auch Esc)**, auf dem iPad blaue runde Taste (rechts oben in der Tastengruppe). B bricht ab bzw. schließt (Merkbuch, Testseite, Truhen-Rätsel, Rückfragen) – aber nie ein Gespräch. Die Rücktaste löscht in Aufgaben zusätzlich eine Ziffer.
+- **O = Merkbuch, P = Schwert**; auf dem iPad eigene runde Tasten „Buch“ und „Schwert“ über A/B (zusätzlich lassen sich die HUD-Plätze antippen).
+- **Esc = Pausenmenü** (nur PC, `pause.js`): öffnet sich beim freien Laufen, sonst wirkt Esc wie B. Zeigt die Tastenübersicht und den Tonstatus; K, L oder Esc schließen, O öffnet direkt das Merkbuch. Das Spiel steht, solange es offen ist.
+- **Tastenbelegung sichtbar:** Am PC tragen die HUD-Plätze die Tasten (Buch „O“, Schwert „P“, A-Platz „K“, B-Platz „L“), darunter steht rechts die aktuelle Belegung als Tastenkappen („[K] Reden“, „[L] Schließen“, beim freien Laufen „[Esc] Menü“). Alle Bedienhinweise (Titelbild, Prolog, Aufgaben, Merkbuch, Testseite, Abspann, Rückfragen) nennen am PC K/L, auf dem iPad A/B (`Input.key`). Das Titelbild zeigt am PC eine kurze Tastenleiste. Auf dem iPad steht die aktuelle Aktion unter den Tasten A und B.
 - **Steuerkreuz (iPad):** Ecken = schräg laufen. Während Aufgabe, Dialog, Merkbuch, Testseite und Titelbild ist es ausgeblendet.
 - Touch-Tasten großzügig und touchfreundlich, Safe-Area beachten. Gegenstandsplätze oben rechts im HUD in derselben Anordnung (A rot, B blau).
 
@@ -186,8 +189,8 @@ Gebaut wird immer nur der Meilenstein, den der Nutzer freigibt, mit Test nach je
 - **Rücktaste in Aufgaben:** löscht eine Ziffer (bei der Probeaufgabe auf der Testseite: sind alle Felder leer, bricht sie ab wie B).
 - **Gegner-Aufgaben:** Jeder Bildschirm auf dem Weg zum ersten Dungeon hat einen festen Aufgabentyp (Wiese leicht, Wald mittel, Ruine schwer). Der Aufgabentext beginnt mit einem kurzen Kontext, der auf den Tipp des dortigen Erklär-NPCs verweist. Besiegte Gegner bleiben dauerhaft besiegt; bei Nichtlösen kommt die Aufgabe mit neuen Zahlen wieder.
 - **Graph-Modus (Variante C):** Nur „Scheitelform aufstellen“ nutzt die Parabel-Eingabe mit live gezeichneter Parabel. Der Punkt P ist versteckt, bis ein Fehler passiert – ohne P muss gerechnet werden. Ab dem 2. Versuch am selben Gegner bleibt P beim Einstellen sichtbar. Bei a = 0 steht statt der Formel „keine Parabel, sondern die Gerade y = …“, die Marke S entfällt. „Streckfaktor a bestimmen“ nutzt Zahleneingabe mit großen Wertebereichen.
-- **Schwert:** Taste E oder Antippen des Schwert-Slots im HUD (links neben A und B; davor der Buch-Platz). Ein Einsatz überspringt die Aufgabe ohne Herz-Drop, das Schwert zerbricht. Es wirkt nicht bei Bossen, in der Rätsel-Truhe und in der Probeaufgabe. Bei null Herzen geht es verloren. Die Truhe an der Ruine (freiwilliges Rätsel, abbrechbar mit B) ist die Belohnungsquelle.
-- **Merkbuch:** Taste M oder Buch-Symbol im HUD, jederzeit öffnen (pausiert auch Kämpfe), hoch/runter blättern, B schließt. Merksätze der Erklär-NPCs landen beim Ansprechen automatisch darin (Wanderin, Förster, Forscherin).
+- **Schwert:** Taste P oder Antippen des Schwert-Slots im HUD (links neben A und B; davor der Buch-Platz). Ein Einsatz überspringt die Aufgabe ohne Herz-Drop, das Schwert zerbricht. Es wirkt nicht bei Bossen, in der Rätsel-Truhe und in der Probeaufgabe. Bei null Herzen geht es verloren. Die Truhe an der Ruine (freiwilliges Rätsel, abbrechbar mit B) ist die Belohnungsquelle.
+- **Merkbuch:** Taste O oder Buch-Symbol im HUD, jederzeit öffnen (pausiert auch Kämpfe), hoch/runter blättern, B schließt. Merksätze der Erklär-NPCs landen beim Ansprechen automatisch darin (Wanderin, Förster, Forscherin).
 - **Boss des ersten Dungeons:** Drei feste, freigegebene Aufgaben (siehe Lernpfad Dungeon 1; ersetzen die früheren Aufgaben a = 1, S(0|0) und y = 0,5(x − 3)² − 2). Pro richtiger Antwort verliert der Wächter ein Herz; nach dem Sieg öffnet sich das Tor, ein Story-Dialog enthüllt einen Teil der Geschichte und das erste Wappen wird gezählt (Anzeige im Abspann, später).
 - **Speichern:** automatisch im Local Storage (Schlüssel `legende-der-parabel-v1`) an Rastquellen, nach dem Boss und nach jedem Fortschritt (Gegner erlöst, Truhe, neuer Merksatz, Szene). Gespeichert werden: letzte Rastquelle, besiegte Gegner, Truhe, Schwert, Merkbuch, Boss, Wappen, Szene mit Herrn Späth, Fehlerstatistik (richtig/falsch). Geladen wird immer an der letzten Rastquelle mit vollen Herzen.
 - **Titelbild:** „A: Spiel starten“ bzw. mit Spielstand „A: Weiterspielen / B: Neues Spiel“ (mit Rückfrage, löscht den Spielstand). Hinweis: Der Spielstand bleibt nur auf diesem Gerät.

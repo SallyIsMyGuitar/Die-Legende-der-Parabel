@@ -22,7 +22,9 @@ var Hud = (function () {
 
   var LETTERS = {
     A: ['.#.', '#.#', '###', '#.#', '#.#'],
-    B: ['##.', '#.#', '##.', '#.#', '##.']
+    B: ['##.', '#.#', '##.', '#.#', '##.'],
+    K: ['#.#', '#.#', '##.', '#.#', '#.#'],
+    L: ['#..', '#..', '#..', '#..', '###']
   };
 
   function sprite(r, rows, x, y, colors) {
@@ -48,7 +50,7 @@ var Hud = (function () {
     r.px(x + 1, y + s - 2, 1, 1, '#efe4c4');
     r.px(x + s - 2, y + s - 2, 1, 1, '#efe4c4');
     // Tastenbeschriftung in kleinem Kreis unten rechts
-    r.ellipse(x + s - 2, y + s - 2, 4, 4, letter === 'A' ? '#d83a3a' : '#3a86cc');
+    r.ellipse(x + s - 2, y + s - 2, 4, 4, letter === 'A' || letter === 'K' ? '#d83a3a' : '#3a86cc');
     sprite(r, LETTERS[letter], x + s - 3, y + s - 4, { '#': '#ffffff' });
   }
 
@@ -64,8 +66,32 @@ var Hud = (function () {
       sprite(r, HEART, 6 + i * 9, 6, full ? COLORS : EMPTY);
     }
     drawBurst(r);
-    slot(r, Render.WIDTH - 44, 5, 'A');
-    slot(r, Render.WIDTH - 24, 5, 'B');
+    // am PC tragen die Plaetze die Tasten K und L, auf dem iPad A und B
+    var touch = Input.isTouch();
+    slot(r, Render.WIDTH - 44, 5, touch ? 'A' : 'K');
+    slot(r, Render.WIDTH - 24, 5, touch ? 'B' : 'L');
+  }
+
+  // Tastenkappe mit Beschriftung (z. B. „K“ oder „Esc“), 11 px hoch.
+  // Gibt die Breite zurueck, damit dahinter Text folgen kann.
+  function keyCap(r, x, y, label) {
+    var w = Math.max(9, Font.width(label) + 4);
+    r.px(x + 1, y, w - 2, 11, '#efe4c4');
+    r.px(x, y + 1, w, 9, '#efe4c4');
+    r.px(x + 1, y + 1, w - 2, 9, '#2e2a3e');
+    r.px(x + 1, y + 9, w - 2, 1, '#8a8496');   // Unterkante: wirkt wie eine Taste
+    Font.draw(r.getCtx(), label, x + Math.floor((w - Font.width(label)) / 2), y + 2, '#f6f0e2');
+    return w;
+  }
+
+  // Taste mit Text dahinter: „[K] Reden“. Gibt die Gesamtbreite zurueck.
+  function keyLabel(r, x, y, label, text, color) {
+    var w = keyCap(r, x, y, label);
+    Font.draw(r.getCtx(), text, x + w + 3, y + 2, color || '#f6f0e2');
+    return w + 3 + Font.width(text);
+  }
+  function keyLabelWidth(label, text) {
+    return Math.max(9, Font.width(label) + 4) + 3 + Font.width(text);
   }
 
   // Danach zerplatzt es in kleine rote Pixel, die nach außen fliegen
@@ -95,6 +121,9 @@ var Hud = (function () {
   return {
     draw: draw,
     drawHeart: drawHeart,
+    keyCap: keyCap,
+    keyLabel: keyLabel,
+    keyLabelWidth: keyLabelWidth,
     heal: function (n) { hearts = Math.min(MAX, hearts + n); },
     fill: function () { hearts = MAX; lost = null; },
     getHearts: function () { return hearts; },

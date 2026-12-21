@@ -191,12 +191,12 @@ var Abspann = (function () {
 
     // Fusszeile: Bedienung (A weiter bzw. Ins Dorf, B ueberspringen)
     if (page < PAGES - 1) {
-      var fw = Font.width('A: Weiter');
-      Font.draw(ctx, 'A: Weiter', W - 8 - fw, 208, DIM);
-      Font.draw(ctx, 'B: Überspringen', 8, 208, DIM);
+      var wt = Input.key('a') + ': Weiter';
+      Font.draw(ctx, wt, W - 8 - Font.width(wt), 208, DIM);
+      Font.draw(ctx, Input.key('b') + ': Überspringen', 8, 208, DIM);
     } else {
-      var lw = Font.width('A: Ins Dorf');
-      Font.draw(ctx, 'A: Ins Dorf', W - 8 - lw, 208, DIM);
+      var lt = Input.key('a') + ': Ins Dorf';
+      Font.draw(ctx, lt, W - 8 - Font.width(lt), 208, DIM);
     }
   }
 

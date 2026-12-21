@@ -609,7 +609,7 @@
     r.px(b.x + b.w - 2, b.y + 3, 1, b.h - 6, '#efe4c4');
     Font.draw(ctx, 'Wiederholung \u00fcben?', b.x + 10, b.y + 8, '#f0c040');
     Font.draw(ctx, DUNGEONS[repeatAsk.key].name, b.x + 10, b.y + 22, '#f6f0e2');
-    Font.draw(ctx, 'A: Ja   B: Nein', b.x + 10, b.y + 42, '#8a8496');
+    Font.draw(ctx, Input.key('a') + ': Ja   ' + Input.key('b') + ': Nein', b.x + 10, b.y + 42, '#8a8496');
   }
 
   // --- Kampf: Beruehrung mit einem Gegner startet genau eine Aufgabe -------
@@ -694,7 +694,7 @@
           Dialog.open('Truhe', [
             'Du l\u00f6st das R\u00e4tsel und \u00f6ffnest die Truhe.',
             'Darin liegt ein Schwert! Es \u00fcberspringt einmal eine Aufgabe und zerbricht danach.',
-            'Du tr\u00e4gst es im Platz links neben A und B oben rechts. Antippen oder Taste E setzt es ein.'
+            'Du tr\u00e4gst es im Platz links neben A und B oben rechts. Antippen oder Taste P setzt es ein.'
           ]);
         } }
       ]);
@@ -848,15 +848,16 @@
     var blinkOn = Math.floor(now / 500) % 2 === 0;
     if (title.phase === 'menu') {
       if (saved) {
-        centerText(ctx, 'A: Weiterspielen', 160, blinkOn ? '#f6f0e2' : '#c8c0b0');
-        centerText(ctx, 'B: Neues Spiel', 174, '#8a8496');
+        centerText(ctx, Input.key('a') + ': Weiterspielen', 160, blinkOn ? '#f6f0e2' : '#c8c0b0');
+        centerText(ctx, Input.key('b') + ': Neues Spiel', 174, '#8a8496');
       } else {
-        centerText(ctx, 'A: Spiel starten', 166, blinkOn ? '#f6f0e2' : '#c8c0b0');
+        centerText(ctx, Input.key('a') + ': Spiel starten', 166, blinkOn ? '#f6f0e2' : '#c8c0b0');
       }
     } else {
       centerText(ctx, 'Spielstand löschen und neu beginnen?', 160, '#f6f0e2');
-      centerText(ctx, 'A: Ja, neu beginnen   B: Nein', 174, '#8a8496');
+      centerText(ctx, Input.key('a') + ': Ja, neu beginnen   ' + Input.key('b') + ': Nein', 174, '#8a8496');
     }
+    drawTitleKeys(r);
     centerText(ctx, 'Der Spielstand bleibt nur auf diesem Gerät.', 204, '#8a8496');
     drawTonButton(r);
   }
@@ -1245,6 +1246,7 @@
       return { a: Abspann.onLast() ? 'Ins Dorf' : 'Weiter',
                b: Abspann.onLast() ? '' : 'Überspringen', dpad: false };
     }
+    if (Pause.isActive()) return { a: 'Weiter', b: 'Weiter', dpad: false };
     if (repeatAsk) return { a: 'Ja', b: 'Nein', dpad: false };
     if (Merkbuch.isActive())
       return { a: Merkbuch.atStand() ? 'Code zeigen' : 'Schließen', b: 'Schließen', dpad: false };
@@ -1255,26 +1257,25 @@
     return { a: actionWord(target), b: '', dpad: true };
   }
 
-  // Tastenbelegung im HUD (nur am PC): kleine Schilder an Buch und Schwert,
-  // darunter rechts die aktuelle Aktion von A und B
+  // Tastenbelegung im HUD (nur am PC): Schilder O und P an Buch und Schwert,
+  // darunter rechts die aktuelle Belegung als Tastenkappen („[K] Reden“)
   function drawKeyHints(r, act) {
-    var ctx = r.getCtx();
-    var touch = Input.isTouch();
-    if (!touch) {
-      keyBadge(r, ctx, Render.WIDTH - 84, 'M');
-      keyBadge(r, ctx, Render.WIDTH - 64, 'E');
-    }
     // auf dem iPad stehen die Aktionen schon unter den Touch-Tasten
-    if (touch) return;
-    var parts = [];
-    if (act.a) parts.push('Enter: ' + act.a);
-    if (act.b) parts.push('Esc: ' + act.b);
-    if (!parts.length) return;
-    var text = parts.join('   ');
-    var w = Font.width(text);
+    if (Input.isTouch()) return;
+    var ctx = r.getCtx();
+    keyBadge(r, ctx, Render.WIDTH - 84, 'O');
+    keyBadge(r, ctx, Render.WIDTH - 64, 'P');
+    var items = [];
+    if (act.a) items.push(['K', act.a]);
+    if (act.b) items.push(['L', act.b]);
+    if (act.dpad) items.push(['Esc', 'Menü']);   // freies Laufen: Pausenmenü
+    if (!items.length) return;
+    var GAP = 7;
+    var w = 0;
+    items.forEach(function (it, i) { w += Hud.keyLabelWidth(it[0], it[1]) + (i ? GAP : 0); });
     var x = Render.WIDTH - 6 - w, y = 25;
-    r.px(x - 3, y - 2, w + 6, 11, 'rgba(14,18,32,0.6)');
-    Font.draw(ctx, text, x, y, '#f6f0e2');
+    r.px(x - 3, y - 2, w + 6, 15, 'rgba(14,18,32,0.6)');
+    items.forEach(function (it) { x += Hud.keyLabel(r, x, y, it[0], it[1]) + GAP; });
   }
 
   // Tastenbuchstabe unten links an einem 16-px-Platz im HUD
@@ -1283,6 +1284,17 @@
     r.px(x, y, 9, 10, '#efe4c4');
     r.px(x + 1, y + 1, 7, 8, '#2e2a3e');
     Font.draw(ctx, letter, x + 5 - Math.ceil(Font.width(letter) / 2), y + 2, '#f6f0e2');
+  }
+
+  // Kurze Tastenübersicht auf dem Titelbild (nur am PC)
+  function drawTitleKeys(r) {
+    if (Input.isTouch()) return;
+    var items = [['WASD', 'laufen'], ['K', 'Aktion'], ['L', 'zurück'], ['O', 'Merkbuch'], ['Esc', 'Menü']];
+    var GAP = 6, w = 0;
+    items.forEach(function (it, i) { w += Hud.keyLabelWidth(it[0], it[1]) + (i ? GAP : 0); });
+    var x = Math.floor((W - w) / 2), y = 186;
+    r.px(x - 4, y - 2, w + 8, 15, 'rgba(14,18,32,0.6)');
+    items.forEach(function (it) { x += Hud.keyLabel(r, x, y, it[0], it[1], '#c8c0b0') + GAP; });
   }
 
   // --- Spielschleife mit zeitunabhängiger Bewegung -----------------------------
@@ -1336,9 +1348,12 @@
     // Merkbuch geht jederzeit auf und zu, auch mitten in einer Aufgabe
     // (im Abspann bleibt es zu)
     if (!Abspann.isActive() && !repeatAsk && Input.pressed('book')) {
+      Pause.close();   // aus dem Pausenmenü direkt ins Merkbuch
       Merkbuch.isActive() ? Merkbuch.close() : Merkbuch.open();
     }
-    if (repeatAsk) {
+    if (Pause.isActive()) {
+      Pause.update(Input);   // Pausenmenü (Esc): das Spiel steht
+    } else if (repeatAsk) {
       // Rueckfrage der Steintafel: A startet die Wiederholung, B bricht ab
       var askKey = repeatAsk.key;
       var ja = Input.pressed('a'), nein = Input.pressed('b');
@@ -1370,6 +1385,10 @@
       // Gespräch beendet: Figur dreht sich zurück
       turnedNpc.facing = turnedNpc.baseFacing || 'down';
       turnedNpc = null;
+    } else if (Input.pressed('menu')) {
+      // Esc beim freien Laufen: Pausenmenü mit der Tastenübersicht
+      Player.setPosition(Player.getX(), Player.getY());   // Laufanimation anhalten
+      Pause.open();
     } else {
       Player.update(World, Input, dt);
       // Platten-Raeetsel: Betreten einer Druckplatte drueckt sie
@@ -1522,7 +1541,7 @@
     var act = currentActions(target);
     Input.setDpadVisible(act.dpad);
     Input.setLabels(act.a, act.b);
-    if (!cutscene && !TaskUi.isActive() && !Merkbuch.isActive() && !TestPage.isActive()) drawKeyHints(Render, act);
+    if (!cutscene && !TaskUi.isActive() && !Merkbuch.isActive() && !TestPage.isActive() && !Pause.isActive()) drawKeyHints(Render, act);
     Dialog.draw(Render);
     if (repeatAsk) drawRepeatAsk(Render);
     TestPage.draw(Render);
@@ -1531,6 +1550,7 @@
     if (bossFight && bossFight.isFighting()) bossFight.drawHearts(Render);
     TaskUi.draw(Render);
     Merkbuch.draw(Render);
+    Pause.draw(Render);
     if (fade > 0) Render.px(0, 0, W, H, 'rgba(0,0,0,' + fade + ')');
     Input.clearPressed();
 

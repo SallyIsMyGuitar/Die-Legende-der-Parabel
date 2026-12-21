@@ -391,7 +391,7 @@ var Story = (function () {
       r.px(TEXT_BOX.x + TEXT_BOX.w - 13, TEXT_BOX.y + TEXT_BOX.h - 9, 3, 1, GOLD);
       r.px(TEXT_BOX.x + TEXT_BOX.w - 12, TEXT_BOX.y + TEXT_BOX.h - 8, 1, 1, GOLD);
     }
-    if (!Input.isTouch()) Font.draw(ctx, 'Esc: Überspringen', 6, 4, 'rgba(246,240,226,0.7)');
+    if (!Input.isTouch()) Font.draw(ctx, Input.key('b') + ': Überspringen', 6, 4, 'rgba(246,240,226,0.7)');
     // Ein- und Ausblenden
     var a = p.out >= 0 ? p.out : 1 - p.fadeIn;
     if (a > 0) r.px(0, 0, W, H, 'rgba(0,0,0,' + Math.min(1, a) + ')');
