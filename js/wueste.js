@@ -78,8 +78,8 @@
         talk: {
           name: 'Karawanenführerin',
           texts: [
-            'Grüße in der Steppe! Meine Karawanenwägen kommen hier nicht weiter – der Sandsturm im Osten trägt das Siegel des Grafen.',
-            'Bricht er, können meine Leute weiterziehen. Bis dahin: Die Sandkäfer hier geben deine Übung für den Sandtempel.',
+            'Grüße in der Steppe! Endlich hat sich der Sandsturm gelegt. Er trug das Siegel des Grafen und hielt meine Karawane hier fest.',
+            'Doch die Sandkäfer hier stehen noch im Bann. Sie sind deine Übung für den Sandtempel im Westen.',
             'Mein Merksatz: Die Diskriminante D = b² − 4ac entscheidet über die Anzahl der Lösungen von ax² + bx + c = 0 mit a ≠ 0.'
           ],
           merk: { id: 'diskriminante', name: 'Diskriminante', text: 'Die Diskriminante D = b² − 4ac entscheidet über die Anzahl der Lösungen von ax² + bx + c = 0 mit a ≠ 0.' }

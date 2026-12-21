@@ -176,6 +176,102 @@ var Story = (function () {
   }
 
   // =========================================================================
+  // Graf Gerade im Prolog (gleiche Formensprache wie der Endboss in boss.js:
+  // Lineal-Mantel aus Treppenstufen, eckiges Gesicht, Zackenkrone, keine Kurve)
+  // =========================================================================
+  function stepLine(r, x0, y0, dx, dy, col) {
+    var n = Math.max(Math.abs(dx), Math.abs(dy));
+    for (var i = 0; i <= n; i++) r.px(x0 + Math.round(dx * i / n), y0 + Math.round(dy * i / n), 1, 1, col);
+  }
+
+  // Figur 24 x 27 Pixel (vor dem Skalieren), arme = true: Arme erhoben
+  function graf(r, x, y, arme) {
+    var mantel = '#2e3a5a';
+    stepLine(r, x + 2, y + 10, 6, 14, mantel);
+    stepLine(r, x + 20, y + 10, -6, 14, mantel);
+    r.px(x + 8, y + 9, 8, 16, mantel);
+    r.px(x + 3, y + 11, 18, 13, mantel);
+    r.px(x + 2, y + 24, 20, 1, '#3e4a6c');
+    r.px(x + 11, y + 10, 2, 14, '#1c2438');
+    for (var s = 0; s < 5; s++) { r.px(x + 4, y + 12 + s * 3, 2, 1, '#8a94b4'); r.px(x + 18, y + 12 + s * 3, 2, 1, '#8a94b4'); }
+    r.px(x + 7, y + 2, 10, 8, '#e0d8c8');
+    r.px(x + 7, y + 2, 10, 1, '#f0eadc');
+    r.px(x + 8, y + 4, 2, 2, '#e8443a');
+    r.px(x + 14, y + 4, 2, 2, '#e8443a');
+    r.px(x + 9, y + 8, 6, 1, '#8a8072');
+    r.px(x + 5, y + 1, 14, 1, GOLD);
+    r.px(x + 6, y, 2, 1, GOLD);
+    r.px(x + 10, y - 1, 2, 2, GOLD);
+    r.px(x + 14, y, 2, 1, GOLD);
+    if (arme) {
+      // Arme gerade nach oben gestreckt, wie zwei Lineale
+      r.px(x + 1, y + 2, 3, 10, mantel);
+      r.px(x + 20, y + 2, 3, 10, mantel);
+      r.px(x + 1, y - 1, 3, 3, '#1c2438');
+      r.px(x + 20, y - 1, 3, 3, '#1c2438');
+    } else {
+      r.px(x, y + 11, 7, 3, mantel);
+      r.px(x - 3, y + 13, 3, 2, '#1c2438');
+      r.px(x + 15, y + 11, 7, 3, mantel);
+      r.px(x + 19, y + 13, 3, 2, '#1c2438');
+    }
+  }
+
+  // Kleiner Lineal-Soldat (5 x 12): ein stehendes Lineal mit Skala und Augen
+  function linealSoldat(r, x, y, step) {
+    r.px(x, y, 5, 12, '#d8c890');
+    r.px(x + 4, y, 1, 12, '#a89860');
+    for (var k = 0; k < 5; k++) r.px(x, y + 2 + k * 2, k % 2 ? 1 : 2, 1, '#5a4a2a');
+    r.px(x + 1, y + 1, 1, 1, '#1c1828');
+    r.px(x + 3, y + 1, 1, 1, '#1c1828');
+    r.px(x + (step ? 0 : 3), y + 12, 2, 2, '#5a4a2a');   // Schrittbeine
+  }
+
+  function drawGrafScene(r, now, art, t) {
+    var ctx = r.getCtx();
+    if (art === 'kommt') {
+      // Heer aus Linealen marschiert auf dem Dorfweg nach rechts zur Schule
+      for (var i = 0; i < 7; i++) {
+        var sx = Math.round(-30 + t * 26 + i * 14) % 300 - 20;
+        linealSoldat(r, sx, GROUND_Y + 2 + (i % 2) * 2, Math.floor(now / 200 + i) % 2);
+      }
+      // der Graf schwebt von links oben heran und bleibt ueber dem Dach
+      var p = Math.min(1, t / 2.4);
+      var gx = Math.round(10 + p * 50), gy = Math.round(4 + p * 4 + Math.sin(now / 500) * 1.5);
+      ctx.save();
+      ctx.scale(2, 2);
+      graf(r, gx, gy, false);
+      ctx.restore();
+    } else {
+      // Bann: Arme hoch, gerade Strahlen schiessen nach allen Seiten
+      var gx2 = 52, gy2 = 14 + Math.round(Math.sin(now / 400));
+      var cx = gx2 * 2 + 24, cy = gy2 * 2 + 10;
+      var puls = Math.min(1, t / 1.2);
+      for (var k = 0; k < 12; k++) {
+        var ang = k / 12 * Math.PI * 2;
+        var len = Math.round(30 + 90 * puls);
+        ctx.globalAlpha = 0.25 + 0.25 * Math.sin(now / 120 + k);
+        for (var d = 14; d < len; d += 2) r.px(cx + Math.round(Math.cos(ang) * d), cy + Math.round(Math.sin(ang) * d), 1, 1, '#d8c8ff');
+      }
+      ctx.globalAlpha = 0.35 * puls;
+      r.ellipse(cx, cy, 20, 20, '#b8a8ff');
+      ctx.globalAlpha = 1;
+      ctx.save();
+      ctx.scale(2, 2);
+      graf(r, gx2, gy2, true);
+      ctx.restore();
+      // vier Siegel steigen auf und ziehen in die vier Himmelsrichtungen davon
+      if (t > 1.2) {
+        var q = Math.min(1, (t - 1.2) / 2);
+        var ziele = [[-90, 20], [90, 20], [-70, 60], [70, 60]];
+        for (var s = 0; s < 4; s++) {
+          seal(r, Math.round(cx - 2 + ziele[s][0] * q), Math.round(cy + 30 - 40 * q + ziele[s][1] * q * q), 1 - q * 0.5);
+        }
+      }
+    }
+  }
+
+  // =========================================================================
   // Titelbild
   // =========================================================================
   // Goldener Parabelbogen ueber den Himmel, der sich langsam zeichnet
@@ -214,10 +310,13 @@ var Story = (function () {
   // =========================================================================
   // Prolog (neues Spiel): vier Bildseiten mit Erzaehltext
   // =========================================================================
+  // graf: 'kommt' = Graf Gerade schwebt mit seinem Lineal-Heer heran,
+  //       'bann'  = er spricht seinen Bann (Arme erhoben, Lichtstrahlen)
   var PROLOG = [
     { mood: 'tag', text: 'Es war einmal ein kleines Dorf am Waldrand. In seiner Schule lernten die Kinder, wie Parabeln die Welt formen: den Bogen eines Balls, den Strahl eines Brunnens, das Licht im Leuchtturm.' },
-    { mood: 'nacht', text: 'Doch eines Nachts zogen starre, gerade Lichtlinien über den Himmel. Jemand, der nichts duldet, was sich krümmt, legte einen Bann über das ganze Land.' },
-    { mood: 'ruine', text: 'Am Morgen lag die Schule in Trümmern. Die Lehrerinnen und Lehrer waren verschwunden, und am Schultor hingen vier Siegel aus geraden Linien.' },
+    { mood: 'nacht', graf: 'kommt', text: 'Doch eines Nachts zogen starre, gerade Lichtlinien über den Himmel. Mit ihnen kam Graf Gerade, eine hagere Gestalt aus lauter Kanten, und hinter ihm marschierte ein Heer aus Linealen.' },
+    { mood: 'nacht', graf: 'bann', text: '„Nichts in diesem Land soll sich je wieder krümmen!“, rief er. Sein Bann fuhr in die Wesen des Landes, und vier Wächter mussten fortan je eines seiner Siegel tragen.' },
+    { mood: 'ruine', text: 'Am Morgen lag die Schule in Trümmern. Vom Grafen fehlte jede Spur, die Lehrerinnen und Lehrer waren verschwunden, und am Schultor hingen vier Siegel aus geraden Linien.' },
     { mood: 'morgen', text: 'Seitdem ist es still im Dorf. Keine Schulglocke, kein Kreidequietschen. Doch heute wachst du auf – und spürst, dass sich etwas ändern wird.' }
   ];
   var prolog = null;   // { page, t, shown, fade, done }
@@ -273,6 +372,7 @@ var Story = (function () {
     var ctx = r.getCtx();
     var pg = PROLOG[p.page];
     drawScene(r, now, pg.mood, p.t);
+    if (pg.graf) drawGrafScene(r, now, pg.graf, p.t);
     textBox(r, TEXT_BOX.x, TEXT_BOX.y, TEXT_BOX.w, TEXT_BOX.h);
     // Text Buchstabe fuer Buchstabe (gleicher Umbruch wie im fertigen Text)
     var lines = Font.wrap(pg.text, TEXT_BOX.w - 18);
@@ -284,7 +384,7 @@ var Story = (function () {
     }
     // Seitenpunkte und Bedienung
     for (var k = 0; k < PROLOG.length; k++) {
-      r.px(W / 2 - 14 + k * 8, TEXT_BOX.y + TEXT_BOX.h - 8, 4, 2, k === p.page ? GOLD : '#4a4656');
+      r.px(W / 2 - (PROLOG.length * 8 - 4) / 2 + k * 8, TEXT_BOX.y + TEXT_BOX.h - 8, 4, 2, k === p.page ? GOLD : '#4a4656');
     }
     if (p.shown >= pg.text.length && Math.floor(now / 400) % 2 === 0) {
       r.px(TEXT_BOX.x + TEXT_BOX.w - 14, TEXT_BOX.y + TEXT_BOX.h - 10, 5, 1, GOLD);
@@ -439,8 +539,8 @@ var Story = (function () {
   }
 
   var CHRONIK = [
-    { key: null, text: 'Die Schule ist zerstört, die Lehrkräfte sind gefangen. Vier Siegel verschließen das Schultor.' },
-    { key: 'dboss', text: 'Höhle: Der Wächter nannte den Feind beim Namen – Graf Gerade. Das erste Siegel ist gebrochen.' },
+    { key: null, text: 'Graf Gerade hat die Schule zerstört, die Lehrkräfte sind verschwunden. Vier Siegel verschließen das Schultor.' },
+    { key: 'dboss', text: 'Höhle: Der Wächter verriet, warum Graf Gerade die Schule zerstörte: Er hasst Parabeln. Das erste Siegel ist gebrochen.' },
     { key: 'lboss', text: 'Leuchtturm: Das Licht brennt wieder. Das zweite Siegel ist gebrochen.' },
     { key: 'wboss', text: 'Kraftwerk: Die Turbinen drehen sich wieder. Das dritte Siegel ist gebrochen.' },
     { key: 'sboss', text: 'Sandtempel: Das letzte Siegel ist gebrochen, das Schultor steht offen.' },

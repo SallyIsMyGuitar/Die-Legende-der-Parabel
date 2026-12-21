@@ -429,13 +429,13 @@ var Interior = (function () {
         name: 'Mama',
         texts: [
           'Ach, du bist wach! Seit die Schule zerstört wurde, ist es im Dorf so still …',
-          'In der Ruine leuchten seltsame gerade Linien. Man sagt, die Lehrerinnen und Lehrer werden dort drin gefangen gehalten.',
+          'In der Schulruine leuchten seltsame gerade Linien. Man sagt, die Lehrerinnen und Lehrer werden dort drin gefangen gehalten.',
           'Das Schultor ist mit vier Siegeln verschlossen. Es heißt, vier Wächter draußen im Land tragen sie. Pass auf dich auf!'
         ],
         // Zusatzseite nach dem ersten Wappen (freigegeben)
         // Weitere Stufen je Wappen und nach dem Finale (Texte vorläufig, Nutzer passt sie an)
         later: [
-          { wappen: 1, texts: ['Graf Gerade? Von dem habe ich noch nie gehört … Aber du hast den ersten Wächter befreit! Ich bin so stolz auf dich.'] },
+          { wappen: 1, texts: ['Graf Gerade hat also die Wächter verzaubert … Aber du hast den ersten befreit! Ich bin so stolz auf dich.'] },
           { wappen: 2, texts: ['Ich habe gesehen, dass der Leuchtturm wieder leuchtet! Dieser Graf Gerade sitzt also wirklich in unserer Schule … Pass gut auf dich auf.'] },
           { wappen: 3, texts: ['Im Dorf erzählt man, das Kraftwerk im Osten läuft wieder. Warst du das etwa auch?'] },
           { wappen: 4, texts: ['Alle vier Siegel sind gebrochen und das Schultor steht offen! Sei vorsichtig da drin!'] },
