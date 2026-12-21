@@ -753,6 +753,12 @@ var Enemies = (function () {
 
   // --- Kampf-Ergebnis -----------------------------------------------------------
 
+  // Zufaelliger Anteil je Spielstand (wird gespeichert): Jedes neue Spiel hat
+  // eigene Zahlen, damit nicht die ganze Klasse dieselben Aufgaben bekommt.
+  var samen = Math.floor(Math.random() * 1000000);
+  function getSamen() { return samen; }
+  function setSamen(n) { samen = n; }
+
   // Samen fuer die Aufgabe: Gegner + Versuchzaehler => neue Zahlen pro Versuch.
 // Der Wiederholungszaehler (Schritt 3) liefert je Durchlauf neue Zahlen.
   function seedOf(e) {
@@ -764,7 +770,21 @@ var Enemies = (function () {
       seingang: 16, smitte: 17,
       klassenzimmer: 18, physiksaal: 19, turnhalle: 20
     }[e.screen] || 1;
-    return screenNo * 100 + e.index * 10 + e.attempts + (repeat[e.screen] || 0) * 100000;
+    return screenNo * 100 + e.index * 10 + e.attempts + (repeat[e.screen] || 0) * 100000 + samen;
+  }
+
+  // Speichern/Laden: Fehlversuche an noch nicht besiegten Gegnern
+  // ('screen:index' -> Anzahl), damit Neuladen die Hinweise nicht zuruecksetzt
+  function getAttempts() {
+    var map = {};
+    enemies.forEach(function (e) {
+      var k = e.screen + ':' + e.index;
+      if (e.attempts > 0 && !defeated[k]) map[k] = e.attempts;
+    });
+    return map;
+  }
+  function setAttempts(map) {
+    enemies.forEach(function (e) { e.attempts = (map && map[e.screen + ':' + e.index]) || 0; });
   }
 
   function typeIdOf(e) { return TYPES[e.screen]; }
@@ -933,6 +953,10 @@ var Enemies = (function () {
     getDefeated: getDefeated,
     setDefeated: setDefeated,
     clearScreens: clearScreens,
+    getSamen: getSamen,
+    setSamen: setSamen,
+    getAttempts: getAttempts,
+    setAttempts: setAttempts,
     advanceRepeat: advanceRepeat,
     setRepeats: setRepeats,
     getRepeats: getRepeats

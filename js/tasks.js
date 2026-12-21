@@ -547,29 +547,44 @@ var Tasks = (function () {
     };
   }
 
+  // --- Themen der Statistik (Reihenfolge und Zuschnitt wie die fuenf Dungeons) ---
+  // Jeder Aufgabentyp und jede Boss-Aufgabe nennt sein Thema als Kuerzel.
+  var THEMEN = [
+    { id: 'np', name: 'Normalparabel und a' },
+    { id: 'sf', name: 'Scheitelform' },
+    { id: 'af', name: 'Allgemeine Form' },
+    { id: 'gl', name: 'Quadratische Gleichungen' },
+    { id: 'an', name: 'Schnittpunkte, Anwendungen' }
+  ];
+
+  function themaOf(typeId) {
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i].id === typeId) return TYPES[i].thema;
+    return null;
+  }
+
   // --- Liste aller Aufgabentypen (sp\u00e4ter kommen weitere Abschnitte dazu) ---
   // Reihenfolge wie im Spiel: Wiese, Wald, Ruine, Hoehle (Halle, Mitte),
   // Truhe, Felder, Klippen, Kueste (Weg zum zweiten Dungeon)
   var TYPES = [
-    { id: 'normalPunkt', name: 'Punkt auf der Normalparabel', make: normalPunkt },
-    { id: 'aBeschreibung', name: 'a aus der Beschreibung', make: aBeschreibung },
-    { id: 'scheitelAblesen', name: 'Scheitel ablesen (Scheitelform)', make: scheitelAblesen },
-    { id: 'scheitelAllgemein', name: 'Scheitel (allg. Form)', make: scheitelAllgemein },
-    { id: 'aBestimmen', name: 'Streckfaktor a bestimmen', make: aBestimmen },
-    { id: 'spfAufstellen', name: 'Scheitelform aufstellen', make: spfAufstellen },
-    { id: 'verschiebung', name: 'Verschiebung (Truhe)', make: verschiebung },
-    { id: 'spfAusS', name: 'a, xs, ys ablesen (Scheitelform)', make: spfAusS },
-    { id: 'spfAusSP', name: 'Scheitelform aus S und P', make: spfAusSP },
-    { id: 'wertemenge', name: 'Wertemenge am Scheitel', make: wertemenge },
-    { id: 'wertemengeAuswahl', name: 'Wertemenge (Auswahl)', make: wertemengeAuswahl },
-    { id: 'umformen', name: 'Umformen (Scheitelform)', make: umformen },
-    { id: 'diskriminante', name: 'Diskriminante', make: diskriminante },
-    { id: 'anzahlLoesungen', name: 'Anzahl der Lösungen (Auswahl)', make: anzahlLoesungen },
-    { id: 'loesungsformel', name: 'Lösungsmenge (Lösungsformel)', make: loesungsformel },
-    { id: 'nullstellenSF', name: 'Nullstellen (Scheitelform)', make: nullstellenSF },
-    { id: 'schnittGerade', name: 'Schnittpunkte Parabel/Gerade', make: schnittGerade },
-    { id: 'wurfparabel', name: 'Wurfparabel', make: wurfparabel },
-    { id: 'extremwert', name: 'Größtes Rechteck (Zaun)', make: extremwert }
+    { id: 'normalPunkt', thema: 'np', name: 'Punkt auf der Normalparabel', make: normalPunkt },
+    { id: 'aBeschreibung', thema: 'np', name: 'a aus der Beschreibung', make: aBeschreibung },
+    { id: 'scheitelAblesen', thema: 'sf', name: 'Scheitel ablesen (Scheitelform)', make: scheitelAblesen },
+    { id: 'scheitelAllgemein', thema: 'af', name: 'Scheitel (allg. Form)', make: scheitelAllgemein },
+    { id: 'aBestimmen', thema: 'np', name: 'Streckfaktor a bestimmen', make: aBestimmen },
+    { id: 'spfAufstellen', thema: 'sf', name: 'Scheitelform aufstellen', make: spfAufstellen },
+    { id: 'verschiebung', thema: 'sf', name: 'Verschiebung (Truhe)', make: verschiebung },
+    { id: 'spfAusS', thema: 'sf', name: 'a, xs, ys ablesen (Scheitelform)', make: spfAusS },
+    { id: 'spfAusSP', thema: 'sf', name: 'Scheitelform aus S und P', make: spfAusSP },
+    { id: 'wertemenge', thema: 'sf', name: 'Wertemenge am Scheitel', make: wertemenge },
+    { id: 'wertemengeAuswahl', thema: 'sf', name: 'Wertemenge (Auswahl)', make: wertemengeAuswahl },
+    { id: 'umformen', thema: 'af', name: 'Umformen (Scheitelform)', make: umformen },
+    { id: 'diskriminante', thema: 'gl', name: 'Diskriminante', make: diskriminante },
+    { id: 'anzahlLoesungen', thema: 'gl', name: 'Anzahl der Lösungen (Auswahl)', make: anzahlLoesungen },
+    { id: 'loesungsformel', thema: 'gl', name: 'Lösungsmenge (Lösungsformel)', make: loesungsformel },
+    { id: 'nullstellenSF', thema: 'gl', name: 'Nullstellen (Scheitelform)', make: nullstellenSF },
+    { id: 'schnittGerade', thema: 'an', name: 'Schnittpunkte Parabel/Gerade', make: schnittGerade },
+    { id: 'wurfparabel', thema: 'an', name: 'Wurfparabel', make: wurfparabel },
+    { id: 'extremwert', thema: 'an', name: 'Größtes Rechteck (Zaun)', make: extremwert }
   ];
 
   // Eine Aufgabe erzeugen; gleicher Typ + gleicher Samen = gleiche Aufgabe.
@@ -590,6 +605,7 @@ var Tasks = (function () {
   // Sie verbinden alles, was auf dem Weg geuebt wurde (freigegeben).
   var BOSS_HOEHLE = [
     {
+      thema: 'sf',
       frage: 'Gib den Scheitel S der Parabel y = −0,5(x + 2)² + 3 an.',
       felder: [{ key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
       loesung: [-2, 3],
@@ -597,6 +613,7 @@ var Tasks = (function () {
       hinweis: 'Bei (x + 2) ist xs = −2.'
     },
     {
+      thema: 'np',
       frage: 'Die Parabel hat den Scheitel S(1|−4) und geht durch P(3|4). Gib den Streckfaktor a an.',
       felder: [{ key: 'a', label: 'a' }],
       loesung: [2],
@@ -604,6 +621,7 @@ var Tasks = (function () {
       hinweis: 'Setze P ein: 4 = a(3 − 1)² − 4.'
     },
     {
+      thema: 'sf',
       frage: 'Stelle die Parabel mit S(−1|3) ein, die durch P(1|1) geht.',
       felder: [{ key: 'a', label: 'a' }, { key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
       loesung: [-0.5, -1, 3],
@@ -619,6 +637,7 @@ var Tasks = (function () {
   // und im Turm geuebt wurde (Scheitel ablesen, a bestimmen, aufstellen).
   var BOSS_TURM = [
     {
+      thema: 'sf',
       frage: 'Gib den Scheitel S der Parabel y = 1,5(x − 2)² − 3 an.',
       felder: [{ key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
       loesung: [2, -3],
@@ -626,6 +645,7 @@ var Tasks = (function () {
       hinweis: 'Bei (x − 2) ist xs = 2.'
     },
     {
+      thema: 'np',
       frage: 'Die Parabel hat den Scheitel S(2|\u22121) und geht durch P(4|5). Gib den Streckfaktor a an.',
       felder: [{ key: 'a', label: 'a' }],
       loesung: [1.5],
@@ -633,6 +653,7 @@ var Tasks = (function () {
       hinweis: 'Setze P ein: 5 = a(4 \u2212 2)\u00b2 \u2212 1.'
     },
     {
+      thema: 'sf',
       frage: 'Stelle die Parabel mit S(−1|4) ein, die durch P(1|0) geht.',
       felder: [{ key: 'a', label: 'a' }, { key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
       loesung: [-1, -1, 4],
@@ -648,6 +669,7 @@ var Tasks = (function () {
   // Umformen, den Streckfaktor und das Aufstellen aus drei Punkten.
   var BOSS_WASSER = [
     {
+      thema: 'af',
       frage: 'Gib den Scheitel S der Parabel y = x\u00b2 + 4x + 1 an.',
       felder: [{ key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
       loesung: [-2, -3],
@@ -655,6 +677,7 @@ var Tasks = (function () {
       hinweis: 'xs = \u2212b : (2a) = \u22124 : 2 = \u22122. Setze xs ein, um ys zu berechnen.'
     },
     {
+      thema: 'np',
       frage: 'Die Parabel hat den Scheitel S(\u22122|5) und geht durch P(2|\u22123). Gib den Streckfaktor a an.',
       felder: [{ key: 'a', label: 'a' }],
       loesung: [-0.5],
@@ -662,6 +685,7 @@ var Tasks = (function () {
       hinweis: 'Setze P ein: \u22123 = a(2 + 2)\u00b2 + 5.'
     },
     {
+      thema: 'af',
       frage: 'Stelle die Parabel durch P1(0|3), P2(\u22121|2) und P3(2|\u22121) ein.',
       felder: [{ key: 'a', label: 'a' }, { key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
       loesung: [-1, 0, 3],
@@ -676,6 +700,7 @@ var Tasks = (function () {
   // Thema des Dungeons: Nullstellen und quadratische Gleichungen.
   var BOSS_SANDTEMPEL = [
     {
+      thema: 'gl',
       frage: 'Berechne die Diskriminante D der Gleichung x\u00b2 \u2212 6x + 5 = 0.',
       felder: [{ key: 'D', label: 'D' }],
       loesung: [16],
@@ -683,6 +708,7 @@ var Tasks = (function () {
       hinweis: 'Setze a = 1, b = \u22126, c = 5 in D = b\u00b2 \u2212 4ac ein.'
     },
     {
+      thema: 'gl',
       frage: 'Wie viele Lösungen hat die Gleichung 2x\u00b2 + 4x + 2 = 0?',
       auswahl: ['zwei Lösungen', 'genau eine Lösung', 'keine Lösung'],
       felder: [],
@@ -691,6 +717,7 @@ var Tasks = (function () {
       hinweis: 'Berechne D = b\u00b2 \u2212 4ac und schau, ob D gr\u00f6\u00dfer, gleich oder kleiner als 0 ist.'
     },
     {
+      thema: 'gl',
       frage: 'Bestimme die Lösungsmenge L von x\u00b2 + 2x \u2212 8 = 0. Gib x1 < x2 an.',
       felder: [{ key: 'x1', label: 'x1' }, { key: 'x2', label: 'x2' }],
       loesung: [-4, 2],
@@ -704,6 +731,7 @@ var Tasks = (function () {
   // alles Geuebte.
   var BOSS_GRAF = [
     {
+      thema: 'an',
       frage: 'Bestimme die x-Koordinaten der Schnittpunkte der Parabel y = x\u00b2 \u2212 1 mit der Geraden y = x + 1. Gib x1 < x2 an.',
       felder: [{ key: 'x1', label: 'x1' }, { key: 'x2', label: 'x2' }],
       loesung: [-1, 2],
@@ -711,6 +739,7 @@ var Tasks = (function () {
       hinweis: 'Setze gleich: x\u00b2 \u2212 1 = x + 1, bringe alles auf eine Seite und löse.'
     },
     {
+      thema: 'an',
       frage: 'Ein Ball fliegt auf der Bahn y = \u22120,5(x \u2212 3)\u00b2 + 4,5 (Angaben in m). Gib die Wurfweite in m an.',
       felder: [{ key: 'x', label: 'x' }],
       loesung: [6],
@@ -718,6 +747,7 @@ var Tasks = (function () {
       hinweis: 'Setze y = 0. Eine Nullstelle ist der Start bei x = 0, die andere die Landestelle.'
     },
     {
+      thema: 'an',
       frage: '24 m Zaun ringsum um ein rechteckiges Beet: Gib die Seite x (in m) für die größte Fläche und diese Fläche A (in m²) an.',
       felder: [{ key: 'x', label: 'x' }, { key: 'A', label: 'A' }],
       loesung: [6, 36],
@@ -725,6 +755,7 @@ var Tasks = (function () {
       hinweis: 'Die zweite Seite ist 12 \u2212 x. Das größte Rechteck ist das Quadrat: x = 24 : 4.'
     },
     {
+      thema: 'an',
       frage: 'Wie viele gemeinsame Punkte haben die Parabel y = x\u00b2 und die Gerade y = 2x \u2212 1?',
       auswahl: ['zwei gemeinsame Punkte', 'genau ein gemeinsamer Punkt', 'kein gemeinsamer Punkt'],
       felder: [],
@@ -741,5 +772,5 @@ var Tasks = (function () {
     return (BOSS_FEST[room] || []).slice();
   }
 
-  return { TYPES: TYPES, make: make, fmt: fmt, spfText: spfText, bossTasks: bossTasks };
+  return { TYPES: TYPES, THEMEN: THEMEN, themaOf: themaOf, make: make, fmt: fmt, spfText: spfText, bossTasks: bossTasks };
 })();

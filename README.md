@@ -55,7 +55,8 @@ Gespräche werden immer mit A bis zum Ende durchgeklickt, B bricht sie nicht ab.
 ## Für Lehrkräfte
 
 - **Testseite:** Ein Schild auf dem Dorfplatz öffnet die Testseite. Sie zeigt pro Aufgabentyp zehn Beispielaufgaben mit Lösung und bietet eine Probeaufgabe ohne Folgen.
-- **Fehlerstatistik:** Das Spiel zählt richtige und falsche Antworten. Die Zahlen stehen im Merkbuch auf der Seite „Spielstand“ und im Abspann.
+- **Fehlerstatistik:** Das Spiel zählt richtige und falsche Antworten, insgesamt und je Thema. Die Zahlen stehen im Merkbuch auf der Seite „Spielstand“, die Gesamtzahlen und die im ersten Versuch richtigen Aufgaben auch im Abspann.
+- **Eigene Zahlen:** Jedes neue Spiel stellt den Gegnern andere Zahlen. Nur die Boss-Aufgaben sind für alle gleich.
 - **Spielstand-Code:** Auf der Seite „Spielstand“ im Merkbuch zeigt „Code zeigen“ einen kurzen Text mit Fortschritt und Statistik. Ihn können die Schülerinnen und Schüler vorzeigen oder auf einem anderen Gerät einfügen.
 - **Wiederholen:** Nach dem Finale startet die Steintafel am Eingang jedes Dungeons eine Wiederholung mit neuen Zahlen. Die Boss-Aufgaben bleiben fest.
 

@@ -392,3 +392,11 @@ Geänderte Texte (Wortlaut im Code):
 - *Karawanenführerin:* Man trifft sie erst nach dem Sandsturm; sie bedankt sich jetzt, dass er sich gelegt hat (vorher wartete sie noch auf sein Ende).
 - *Wächter des Sandtempels:* „geradlinig“ statt „gradlinig“.
 - *Merkbuch „Deine Reise“:* Kapiteltexte an den Prolog angepasst.
+
+## Paket 1 nach dem Spieldurchlauf (21.12.2026, vom Nutzer freigegeben)
+
+- **Eigene Zahlen je Spielstand:** `Enemies` hat einen zufälligen Samen (`samen`, im Spielstand gespeichert), der in `seedOf` einfließt. Vorher hatten alle Geräte dieselben Gegner-Aufgaben. Boss-Aufgaben bleiben fest.
+- **Neuladen:** Angefangene Bosskämpfe (`bossStand`: Raum → richtig beantwortete Aufgaben) und Fehlversuche an Gegnern, Bossen und Truhen (`versuche`) werden gespeichert.
+- **Statistik:** `stats` zählt zusätzlich `tasks` (Aufgaben mit erstem Versuch), `first` (davon sofort richtig) und `themen` (Kürzel → [richtig, falsch]; `Tasks.THEMEN`, fünf Themen wie die Dungeons). Jeder Aufgabentyp und jede Boss-Aufgabe trägt ihr `thema`. Das Merkbuch zeigt die Themen auf der Seite „Spielstand“. Schwert-Einsätze zählen nicht. Ältere Stände laden weiter, neue Zähler beginnen bei 0.
+- **Abspann:** „Im ersten Versuch richtig: x von y“ rechnet mit `first` und `tasks` (entfällt bei y = 0). Die Tastenhinweise des HUD erscheinen im Abspann nicht mehr, die Fußzeile nennt die Tasten.
+- **Noch offen:** Rückmeldung zu typischen Fehlern in der Aufgabenbox; die Texte gibt der Nutzer vorher frei.

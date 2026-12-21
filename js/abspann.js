@@ -14,7 +14,7 @@ var Abspann = (function () {
   var page = 0;
   var t = 0;              // Sekunden auf der aktuellen Seite (fuer Einblendungen)
   var wappens = 0;
-  var stats = { right: 0, wrong: 0 };
+  var stats = { right: 0, wrong: 0, first: 0, tasks: 0 };
   var onDone = null;
 
   // Seitenueberschriften (vorlaeufig; Herr Spaeth und Herr Dietl fehlen hier
@@ -30,7 +30,8 @@ var Abspann = (function () {
 
   function start(w, s, done) {
     wappens = w || 0;
-    stats = { right: (s && s.right) || 0, wrong: (s && s.wrong) || 0 };
+    stats = { right: (s && s.right) || 0, wrong: (s && s.wrong) || 0,
+      first: (s && s.first) || 0, tasks: (s && s.tasks) || 0 };
     onDone = done;
     page = 0;
     t = 0;
@@ -182,9 +183,9 @@ var Abspann = (function () {
       Font.draw(ctx, 'Richtig: ' + stats.right, 108, 72, TEXT);
       mark(r, 92, 96, false);
       Font.draw(ctx, 'Falsch: ' + stats.wrong, 108, 98, TEXT);
-      var prozent = stats.right + stats.wrong > 0
-        ? Math.round(stats.right * 100 / (stats.right + stats.wrong)) : 100;
-      center(ctx, 'Im ersten Versuch richtig: ' + prozent + ' von 100', 128, DIM);
+      // aeltere Spielstaende haben die ersten Versuche noch nicht gezaehlt
+      if (stats.tasks > 0)
+        center(ctx, 'Im ersten Versuch richtig: ' + stats.first + ' von ' + stats.tasks, 128, DIM);
     }
 
     arcs(r, now);
