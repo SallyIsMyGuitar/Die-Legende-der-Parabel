@@ -48,6 +48,7 @@ Ein Mathe-Übungsspiel als Top-Down-Abenteuer im Stil eines modernen 2D-Zelda (O
   - `world.js`: Bildschirme der Oberwelt, Kollision, Übergänge, Gesprächsziele (inkl. Rätsel-Truhe und Quelle an der Ruine, Tiefensortierung von Objekten und Figuren)
   - `tasks.js`: Aufgabenvorlagen und feste Boss-Aufgaben
   - `taskui.js`: Aufgabenbox (Zahlenblock, Graph-Modus mit live gezeichneter Parabel, Fehlerstufen)
+  - `fehler.js`: Rückmeldung zu typischen Fehlern (erkennt den Denkfehler an der falschen Antwort)
   - `testpage.js`: Testseite für die Lehrkraft
   - `enemies.js`: Gegner auf dem Weg zum Dungeon und im Dungeon
   - `dungeon.js`: Höhle der Parabeln (vier Räume, Höhlen-Optik, Quelle)
@@ -399,4 +400,4 @@ Geänderte Texte (Wortlaut im Code):
 - **Neuladen:** Angefangene Bosskämpfe (`bossStand`: Raum → richtig beantwortete Aufgaben) und Fehlversuche an Gegnern, Bossen und Truhen (`versuche`) werden gespeichert.
 - **Statistik:** `stats` zählt zusätzlich `tasks` (Aufgaben mit erstem Versuch), `first` (davon sofort richtig) und `themen` (Kürzel → [richtig, falsch]; `Tasks.THEMEN`, fünf Themen wie die Dungeons). Jeder Aufgabentyp und jede Boss-Aufgabe trägt ihr `thema`. Das Merkbuch zeigt die Themen auf der Seite „Spielstand“. Schwert-Einsätze zählen nicht. Ältere Stände laden weiter, neue Zähler beginnen bei 0.
 - **Abspann:** „Im ersten Versuch richtig: x von y“ rechnet mit `first` und `tasks` (entfällt bei y = 0). Die Tastenhinweise des HUD erscheinen im Abspann nicht mehr, die Fußzeile nennt die Tasten.
-- **Noch offen:** Rückmeldung zu typischen Fehlern in der Aufgabenbox; die Texte gibt der Nutzer vorher frei.
+- **Rückmeldung zu typischen Fehlern (`fehler.js`, Texte vom Nutzer am 22.12.2026 freigegeben):** Passt eine falsche Antwort genau zu einem bekannten Denkfehler (z. B. Vorzeichen von xs, xs und ys vertauscht, b² + 4ac), steht statt des Hinweises die passende Rückmeldung in der Aufgabenbox, bis man sie mit A/OK oder Tippen bestätigt. Sonst bleibt es beim Kreuz. Beim 3. Versuch bzw. letzten Herz kommt wie bisher die Lösung. Die Aufgaben liefern dafür `typ` und je nach Typ `S`, `P`, `abc`, `d` oder `arten`.

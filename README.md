@@ -76,7 +76,7 @@ Gespräche werden immer mit A bis zum Ende durchgeklickt, B bricht sie nicht ab.
 | Spielschleife und Abläufe | `main.js`, `config.js`, `input.js`, `player.js`, `dialog.js`, `hud.js` |
 | Grafik | `render.js`, `font.js`, `fx.js`, `buildings.js`, `people.js`, `interior.js`, `rooms.js` |
 | Oberwelt | `world.js`, `wueste.js`, `dietl.js` |
-| Aufgaben | `tasks.js`, `taskui.js`, `testpage.js` |
+| Aufgaben | `tasks.js`, `fehler.js`, `taskui.js`, `testpage.js` |
 | Kampf | `enemies.js`, `boss.js`, `sword.js` |
 | Dungeons | `dungeon.js`, `turm.js`, `wasser.js`, `sandtempel.js`, `schule.js` |
 | Rätsel | `raetsel.js`, `spiegel.js`, `schaltwarte.js`, `platten.js` |
