@@ -6,6 +6,8 @@
 //   Ab dem 2. Versuch steht der Hinweis gleich dabei; ist der 3. Versuch
 //   (oder das letzte Herz) falsch, wird vorher die Lösung gezeigt, bis man
 //   sie mit A/OK (oder Tippen in die Box) bestätigt.
+//   Passt die falsche Antwort zu einem typischen Fehler (fehler.js), steht
+//   die Rückmeldung dazu ebenfalls bis zur Bestätigung da.
 // Probeaufgabe (Testseite, ohne Rückmeldung): gestufte Fehler in der Box,
 //   2. Fehler = Hinweis, 3. Fehler = Lösung.
 // Richtig/falsch nie nur über Farbe: grüner Haken bzw. rotes Kreuz.
@@ -29,6 +31,7 @@ var TaskUi = (function () {
   var formMsg = null;         // Hinweis bei unvollständiger Eingabe: { field, text } oder null
   var phase = 'input';        // 'input' | 'right' | 'wrong' | 'solution'
   var phaseTime = 0;
+  var fehlerText = null;      // Rückmeldung zum typischen Fehler (Phase 'wrong') oder null
   var onResult = null;        // Rueckmeldung fuer den Kampf: (geloest, fehler, joker)
   var abortable = false;      // true = mit B abbrechbar (freiwilliges Raetsel)
   var bossMode = false;       // Bosskampf: das Schwert wirkt hier nicht
@@ -131,6 +134,7 @@ var TaskUi = (function () {
     formMsg = null;
     phase = 'input';
     phaseTime = 0;
+    fehlerText = null;
     onResult = resultCallback || null;
     abortable = !!(opts && opts.abortable);
     bossMode = !!(opts && opts.boss);
@@ -155,6 +159,7 @@ var TaskUi = (function () {
     formMsg = null;
     phase = 'input';
     phaseTime = 0;
+    fehlerText = null;
     onResult = resultCallback || null;
     abortable = !!(opts && opts.abortable);
     bossMode = !!(opts && opts.boss);
@@ -219,14 +224,14 @@ var TaskUi = (function () {
         phase = 'right';
         phaseTime = 0;
       } else {
-        onWrong();
+        onWrong([choiceSel]);
       }
       return;
     }
     if (task.graph) {
       for (var g = 0; g < task.felder.length; g++) {
         if (Math.abs(graphVals[task.felder[g].key] - task.loesung[g]) > 1e-6) {
-          onWrong();
+          onWrong(task.felder.map(function (fe) { return graphVals[fe.key]; }));
           return;
         }
       }
@@ -244,10 +249,10 @@ var TaskUi = (function () {
         return;
       }
     }
-    for (var j = 0; j < values.length; j++) {
-      var eingabe = Number(values[j].replace(',', '.'));
-      if (Math.abs(eingabe - task.loesung[j]) > 1e-6) {
-        onWrong();
+    var eingabe = values.map(function (v) { return Number(v.replace(',', '.')); });
+    for (var j = 0; j < eingabe.length; j++) {
+      if (Math.abs(eingabe[j] - task.loesung[j]) > 1e-6) {
+        onWrong(eingabe);
         return;
       }
     }
@@ -265,8 +270,10 @@ var TaskUi = (function () {
     return feld + ': Höchstens eine Ziffer nach dem Komma.';
   }
 
-  function onWrong() {
+  // eingabe: Zahlen je Feld bzw. [gewählte Option]
+  function onWrong(eingabe) {
     errors++;
+    fehlerText = Fehler.text(task, eingabe);
     Ton.play('falsch');
     phaseTime = 0;
     if (onResult) {
@@ -298,9 +305,9 @@ var TaskUi = (function () {
   // Tippen/klicken in die Box: Felder, Zahlenblock und Graph-Tasten treffen
   function onPointerDown(e) {
     if (!active) return;
-    // Lösung: Tippen in die Box bestätigt (nach einer kurzen Mindestzeit)
-    if (phase === 'solution' && !closing && !Merkbuch.isActive()) {
-      if (phaseTime >= SOLUTION_MIN) { confirmSolution(); e.preventDefault(); }
+    // Lösung bzw. Rückmeldung: Tippen in die Box bestätigt (nach einer kurzen Mindestzeit)
+    if (isWaiting() && !Merkbuch.isActive()) {
+      if (phaseTime >= SOLUTION_MIN) { confirm(); e.preventDefault(); }
       return;
     }
     if (phase !== 'input') return;
@@ -370,9 +377,24 @@ var TaskUi = (function () {
     }
   }
 
-  // Gezeigte Lösung bestätigen: Die Aufgabe schließt ohne Lösung
-  function confirmSolution() {
-    close(false);
+  // Steht eine Lösung oder eine Rückmeldung da, die bestätigt werden muss?
+  function isWaiting() {
+    return active && !closing && (phase === 'solution' || (phase === 'wrong' && !!fehlerText));
+  }
+
+  // Lösung oder Rückmeldung bestätigen
+  function confirm() {
+    if (phase === 'solution') close(false);   // Die Aufgabe schließt ungelöst
+    else endWrong();
+  }
+
+  // Nach einer falschen Antwort: Kampf/Truhe beendet die Aufgabe, die
+  // Probeaufgabe lässt es noch einmal versuchen
+  function endWrong() {
+    if (onResult) { close(false); return; }
+    phase = 'input';
+    fehlerText = null;
+    values = task.felder.map(function () { return ''; });
   }
 
   function pressKey(k) {
@@ -431,19 +453,15 @@ var TaskUi = (function () {
       return;
     }
     phaseTime += dt;
-    if (phase === 'solution') {
-      // Die Lösung bleibt stehen, bis sie mit A bestätigt wird
+    if (isWaiting()) {
+      // Lösung und Rückmeldung bleiben stehen, bis sie mit A bestätigt werden
       // (Tippen in die Box siehe onPointerDown)
-      if (input.pressed('a') && phaseTime >= SOLUTION_MIN) confirmSolution();
+      if (input.pressed('a') && phaseTime >= SOLUTION_MIN) confirm();
       return;
     }
     if (phaseTime >= FEEDBACK_TIME) {
       if (phase === 'right') close(true);
-      else if (onResult) close(false);   // Kampf/Truhe: falsch beendet die Aufgabe
-      else {
-        phase = 'input';
-        values = task.felder.map(function () { return ''; });
-      }
+      else endWrong();
     }
   }
 
@@ -498,7 +516,8 @@ var TaskUi = (function () {
       }
       if (phase === 'right') drawCheck(r, 218, 152);
       if (phase === 'wrong') drawCross(r, 216, 150);
-      if (hintShown && phase !== 'solution') {
+      if (showFehler()) drawFehler(ctx, 162, 180);
+      else if (hintShown && phase !== 'solution') {
         var chl = Font.wrap(task.hinweis, 180);
         for (var ch = 0; ch < chl.length && ch < 2; ch++) {
           Font.draw(ctx, chl[ch], BOX.x + 10, 162 + ch * Font.LINE, '#f0c040');
@@ -507,7 +526,7 @@ var TaskUi = (function () {
       if (phase === 'solution') drawSolution(ctx, 162, 3);
       var ka = Input.key('a'), kb = Input.key('b');
       var cfuss = onResult ? ka + ': pr\u00fcfen' : ka + ': pr\u00fcfen  ' + kb + ': abbrechen';
-      if (phase === 'solution') cfuss = ka + ': weiter';
+      if (isWaiting()) cfuss = ka + ': weiter';
       if (onResult && !abortable && !bossMode && Sword.has()) cfuss += swordHint();
       Font.draw(ctx, cfuss, BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
       return;
@@ -524,7 +543,8 @@ var TaskUi = (function () {
       // Haken/Kreuz unter der OK-Taste (rückt mit dem Koordinatensystem nach unten)
       if (phase === 'right') drawCheck(r, 200, GRAPH_TEXT_Y);
       if (phase === 'wrong') drawCross(r, 200, GRAPH_TEXT_Y);
-      if (hintShown && phase !== 'solution') {
+      if (showFehler()) drawFehler(ctx, GRAPH_TEXT_Y, 180);
+      else if (hintShown && phase !== 'solution') {
         var ghl = Font.wrap(task.hinweis, 180);
         for (var gh = 0; gh < ghl.length && gh < 2; gh++) {
           Font.draw(ctx, ghl[gh], BOX.x + 10, GRAPH_TEXT_Y + gh * Font.LINE, '#f0c040');
@@ -535,7 +555,7 @@ var TaskUi = (function () {
       var gfuss = onResult ? gka + '/OK: pr\u00fcfen' : gka + '/OK: pr\u00fcfen  ' + gkb + ': abbrechen';
       // Hinweis nur, wo das Schwert wirkt (nicht bei Truhe und Boss)
       if (onResult && !abortable && !bossMode && Sword.has()) gfuss += swordHint();
-      if (phase === 'solution') gfuss = gka + ': weiter';
+      if (isWaiting()) gfuss = gka + ': weiter';
       Font.draw(ctx, gfuss, BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
       return;
     }
@@ -556,23 +576,25 @@ var TaskUi = (function () {
 
     // Rueckmeldung: Haken, Kreuz, Hinweis oder Loesung
     if (phase === 'right') drawCheck(r, 212, 106);
-    if (phase === 'wrong') drawCross(r, 212, 106);
+    // mit Rückmeldung steht das Kreuz rechts neben den Feldern
+    if (phase === 'wrong') drawCross(r, 212, showFehler() ? 88 : 106);
     if (formMsg && phase === 'input') {
       // unvollständige Eingabe: Hinweis statt Prüfung (steht über dem Tipp)
       var fl = Font.wrap(formMsg.text, BOX.w - 20);
       for (var m = 0; m < fl.length && m < 2; m++) {
         Font.draw(ctx, fl[m], BOX.x + 10, 108 + m * Font.LINE, TITLE_RED);
       }
-    } else if (hintShown && phase !== 'solution') {
+    } else if (hintShown && phase !== 'solution' && !showFehler()) {
       var hl = Font.wrap(task.hinweis, BOX.w - 20);
       for (var h = 0; h < hl.length && h < 2; h++) {
         Font.draw(ctx, hl[h], BOX.x + 10, 108 + h * Font.LINE, '#f0c040');
       }
     }
-    if (phase === 'solution') {
-      // Lösung bis zur Bestätigung: der Zahlenblock macht dafür Platz
-      drawSolution(ctx, 108, 7);
-      Font.draw(ctx, 'A/OK: weiter', BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
+    if (phase === 'solution' || showFehler()) {
+      // Lösung bzw. Rückmeldung bis zur Bestätigung: der Zahlenblock macht dafür Platz
+      if (phase === 'solution') drawSolution(ctx, 108, 7);
+      else drawFehler(ctx, 108, BOX.w - 20);
+      Font.draw(ctx, Input.key('a') + ': weiter', BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
       return;
     }
 
@@ -713,6 +735,15 @@ var TaskUi = (function () {
     }
   }
 
+  // Rückmeldung zum typischen Fehler (auch noch beim Ausblenden der Box)
+  function showFehler() { return phase === 'wrong' && !!fehlerText; }
+  function drawFehler(ctx, y, maxW) {
+    var l = Font.wrap(fehlerText, maxW);
+    for (var i = 0; i < l.length && i < 2; i++) {
+      Font.draw(ctx, l[i], BOX.x + 10, y + i * Font.LINE, TITLE_RED);
+    }
+  }
+
   // Kleiner Zeiger (Dreieck nach rechts) vor der gewählten Option
   function drawPointer(r, x, y) {
     for (var i = 0; i < 4; i++) r.px(x + i, y + i, 1, 8 - 2 * i, '#f0c040');
@@ -745,8 +776,8 @@ var TaskUi = (function () {
     update: update,
     draw: draw,
     isActive: function () { return active; },
-    // Lösung steht und wartet auf Bestätigung (A = weiter)
-    isSolution: function () { return active && phase === 'solution' && !closing; },
+    // Lösung oder Rückmeldung steht und wartet auf Bestätigung (A = weiter)
+    isWaiting: isWaiting,
     // mit B abbrechbar? (nur freiwillige Rätsel und die Probeaufgabe)
     isAbortable: function () { return active && (abortable || !onResult); }
   };

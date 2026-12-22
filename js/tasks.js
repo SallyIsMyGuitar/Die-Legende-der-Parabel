@@ -121,6 +121,7 @@ var Tasks = (function () {
       loesung: [a, xs, ys],
       graph: true,
       graphFix: { xp: xp, yp: yp },
+      S: [xs, ys], P: [xp, yp],
       loesungstext: spfText(a, xs, ys),
       hinweis: 'Bei y = a(x - xs)² + ys ist xs die x-Koordinate des Scheitels.'
     };
@@ -140,6 +141,7 @@ var Tasks = (function () {
       frage: 'Die Parabel hat den Scheitel S(' + fmt(xs) + '|' + fmt(ys) + ') und geht durch P(' + fmt(xp) + '|' + fmt(yp) + '). Gib den Streckfaktor a an.',
       felder: [{ key: 'a', label: 'a' }],
       loesung: [a],
+      S: [xs, ys], P: [xp, yp],
       loesungstext: 'a = ' + fmt(a),
       hinweis: 'Setze P in y = a(x \u2212 xs)\u00b2 + ys ein und löse nach a auf.'
     };
@@ -242,6 +244,7 @@ var Tasks = (function () {
         '). Stelle die Scheitelform auf: Gib a, xs und ys an.',
       felder: [{ key: 'a', label: 'a' }, { key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
       loesung: [a, xs, ys],
+      S: [xs, ys], P: [xp, yp],
       loesungstext: 'a = ' + fmt(a) + ', also ' + spfText(a, xs, ys),
       hinweis: 'Setze P in y = a(x \u2212 xs)\u00b2 + ys ein und l\u00f6se nach a auf.'
     };
@@ -299,15 +302,16 @@ var Tasks = (function () {
       : 'W = {y | y \u2264 ' + fmt(ys - 1) + '}';
     var optionen = shuffle(rng, [
       { t: richtig, ok: true },
-      { t: verkehrt, ok: false },
-      { t: daneben, ok: false },
-      { t: 'W = \u211d', ok: false }
+      { t: verkehrt, ok: false, art: 'oeffnung' },
+      { t: daneben, ok: false, art: 'grenze' },
+      { t: 'W = \u211d', ok: false, art: 'alleWerte' }
     ]);
     var loesungIdx = 0;
     for (var i = 0; i < optionen.length; i++) if (optionen[i].ok) loesungIdx = i;
     return {
       frage: 'Wie lautet die Wertemenge der Parabel ' + spfText(a, xs, ys) + '?',
       auswahl: optionen.map(function (o) { return o.t; }),
+      arten: optionen.map(function (o) { return o.art; }),
       felder: [],
       loesung: loesungIdx,
       loesungstext: richtig,
@@ -371,6 +375,7 @@ var Tasks = (function () {
       frage: 'Berechne die Diskriminante D von ' + glText(a, b, c) + '.',
       felder: [{ key: 'D', label: 'D' }],
       loesung: [d],
+      abc: [a, b, c],
       // mit Zwischenschritt, z. B. D = 3² − 4 · 1 · 4 = 9 − 16 = −7
       loesungstext: 'D = ' + kl(b) + '\u00b2 \u2212 4 \u00b7 ' + kl(a) + ' \u00b7 ' + kl(c) + ' = ' +
         fmt(b * b) + ' \u2212 ' + kl(4 * a * c) + ' = ' + fmt(d),
@@ -432,6 +437,7 @@ var Tasks = (function () {
       frage: 'Bestimme die Lösungsmenge L von ' + glText(a, b, c) + '. Gib x1 < x2 an.',
       felder: [{ key: 'x1', label: 'x1' }, { key: 'x2', label: 'x2' }],
       loesung: [x1, x2],
+      abc: [a, b, c],
       loesungstext: 'D = ' + fmt(d) + ', also x1,2 = (' + fmt(-b) + ' \u00b1 ' + fmt(Math.sqrt(d)) + ') : ' + kl(2 * a) +
         '. L = {' + fmt(x1) + '; ' + fmt(x2) + '}',
       hinweis: 'Erst D = b\u00b2 \u2212 4ac berechnen, dann x1,2 = (\u2212b \u00b1 \u221aD) : (2a).'
@@ -494,6 +500,7 @@ var Tasks = (function () {
         ' und ' + geradeText(m, t) + '.',
       felder: [{ key: 'x1', label: 'x1' }, { key: 'x2', label: 'x2' }],
       loesung: [x1, x2],
+      abc: [1, b - m, c - t],
       loesungstext: 'Gleichsetzen: ' + glText(1, b - m, c - t) + ', also L = {' + fmt(x1) + '; ' + fmt(x2) + '}',
       hinweis: 'Setze beide Terme gleich, bringe alles auf eine Seite und löse mit der Lösungsformel.'
     };
@@ -516,6 +523,7 @@ var Tasks = (function () {
         frage: 'Ein ' + Ding + ' fliegt auf der Bahn ' + spfText(a, d, ys) + ' (in m). Gib die maximale Höhe an.',
         felder: [{ key: 'y', label: 'y' }],
         loesung: [ys],
+        d: d,
         loesungstext: 'Der Scheitel ist S(' + fmt(d) + '|' + fmt(ys) + '), also ymax = ' + fmt(ys) + ' m.',
         hinweis: 'Der höchste Punkt einer Wurfparabel ist ihr Scheitel S(xs|ys).'
       };
@@ -525,6 +533,7 @@ var Tasks = (function () {
       frage: 'Ein ' + Ding + ' fliegt vom Boden zum Boden, Bahn ' + spfText(a, d, ys) + ' (in\u00a0m). Gib die Wurfweite an.',
       felder: [{ key: 'x', label: 'x' }],
       loesung: [2 * d],
+      d: d,
       loesungstext: 'Nullstellen x = 0 und x = ' + fmt(2 * d) + ', also Wurfweite ' + fmt(2 * d) + ' m',
       hinweis: 'Setze y = 0 und löse. Eine Nullstelle ist der Start bei x = 0, die andere ist die Landestelle.'
     };
@@ -596,6 +605,7 @@ var Tasks = (function () {
       if (TYPES[i].id === typeId) type = TYPES[i];
     }
     var task = type.make(rngFrom(seed * 2654435761 + 1));
+    task.typ = typeId;   // fuer die Rueckmeldung zu typischen Fehlern (fehler.js)
     if (kontext) task.frage = kontext + ' ' + task.frage;
     return task;
   }
@@ -605,6 +615,7 @@ var Tasks = (function () {
   // Sie verbinden alles, was auf dem Weg geuebt wurde (freigegeben).
   var BOSS_HOEHLE = [
     {
+      typ: 'scheitelAblesen',
       thema: 'sf',
       frage: 'Gib den Scheitel S der Parabel y = −0,5(x + 2)² + 3 an.',
       felder: [{ key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
@@ -613,6 +624,7 @@ var Tasks = (function () {
       hinweis: 'Bei (x + 2) ist xs = −2.'
     },
     {
+      typ: 'aBestimmen', S: [1, -4], P: [3, 4],
       thema: 'np',
       frage: 'Die Parabel hat den Scheitel S(1|−4) und geht durch P(3|4). Gib den Streckfaktor a an.',
       felder: [{ key: 'a', label: 'a' }],
@@ -621,6 +633,7 @@ var Tasks = (function () {
       hinweis: 'Setze P ein: 4 = a(3 − 1)² − 4.'
     },
     {
+      typ: 'spfAufstellen', S: [-1, 3], P: [1, 1],
       thema: 'sf',
       frage: 'Stelle die Parabel mit S(−1|3) ein, die durch P(1|1) geht.',
       felder: [{ key: 'a', label: 'a' }, { key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
@@ -637,6 +650,7 @@ var Tasks = (function () {
   // und im Turm geuebt wurde (Scheitel ablesen, a bestimmen, aufstellen).
   var BOSS_TURM = [
     {
+      typ: 'scheitelAblesen',
       thema: 'sf',
       frage: 'Gib den Scheitel S der Parabel y = 1,5(x − 2)² − 3 an.',
       felder: [{ key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
@@ -645,6 +659,7 @@ var Tasks = (function () {
       hinweis: 'Bei (x − 2) ist xs = 2.'
     },
     {
+      typ: 'aBestimmen', S: [2, -1], P: [4, 5],
       thema: 'np',
       frage: 'Die Parabel hat den Scheitel S(2|\u22121) und geht durch P(4|5). Gib den Streckfaktor a an.',
       felder: [{ key: 'a', label: 'a' }],
@@ -653,6 +668,7 @@ var Tasks = (function () {
       hinweis: 'Setze P ein: 5 = a(4 \u2212 2)\u00b2 \u2212 1.'
     },
     {
+      typ: 'spfAufstellen', S: [-1, 4], P: [1, 0],
       thema: 'sf',
       frage: 'Stelle die Parabel mit S(−1|4) ein, die durch P(1|0) geht.',
       felder: [{ key: 'a', label: 'a' }, { key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
@@ -669,6 +685,7 @@ var Tasks = (function () {
   // Umformen, den Streckfaktor und das Aufstellen aus drei Punkten.
   var BOSS_WASSER = [
     {
+      typ: 'scheitelAllgemein',
       thema: 'af',
       frage: 'Gib den Scheitel S der Parabel y = x\u00b2 + 4x + 1 an.',
       felder: [{ key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
@@ -677,6 +694,7 @@ var Tasks = (function () {
       hinweis: 'xs = \u2212b : (2a) = \u22124 : 2 = \u22122. Setze xs ein, um ys zu berechnen.'
     },
     {
+      typ: 'aBestimmen', S: [-2, 5], P: [2, -3],
       thema: 'np',
       frage: 'Die Parabel hat den Scheitel S(\u22122|5) und geht durch P(2|\u22123). Gib den Streckfaktor a an.',
       felder: [{ key: 'a', label: 'a' }],
@@ -685,6 +703,7 @@ var Tasks = (function () {
       hinweis: 'Setze P ein: \u22123 = a(2 + 2)\u00b2 + 5.'
     },
     {
+      typ: 'umformen',
       thema: 'af',
       frage: 'Stelle die Parabel durch P1(0|3), P2(\u22121|2) und P3(2|\u22121) ein.',
       felder: [{ key: 'a', label: 'a' }, { key: 'xs', label: 'xs' }, { key: 'ys', label: 'ys' }],
@@ -700,6 +719,7 @@ var Tasks = (function () {
   // Thema des Dungeons: Nullstellen und quadratische Gleichungen.
   var BOSS_SANDTEMPEL = [
     {
+      typ: 'diskriminante', abc: [1, -6, 5],
       thema: 'gl',
       frage: 'Berechne die Diskriminante D der Gleichung x\u00b2 \u2212 6x + 5 = 0.',
       felder: [{ key: 'D', label: 'D' }],
@@ -708,6 +728,7 @@ var Tasks = (function () {
       hinweis: 'Setze a = 1, b = \u22126, c = 5 in D = b\u00b2 \u2212 4ac ein.'
     },
     {
+      typ: 'anzahlLoesungen',
       thema: 'gl',
       frage: 'Wie viele Lösungen hat die Gleichung 2x\u00b2 + 4x + 2 = 0?',
       auswahl: ['zwei Lösungen', 'genau eine Lösung', 'keine Lösung'],
@@ -717,6 +738,7 @@ var Tasks = (function () {
       hinweis: 'Berechne D = b\u00b2 \u2212 4ac und schau, ob D gr\u00f6\u00dfer, gleich oder kleiner als 0 ist.'
     },
     {
+      typ: 'loesungsformel', abc: [1, 2, -8],
       thema: 'gl',
       frage: 'Bestimme die Lösungsmenge L von x\u00b2 + 2x \u2212 8 = 0. Gib x1 < x2 an.',
       felder: [{ key: 'x1', label: 'x1' }, { key: 'x2', label: 'x2' }],
@@ -731,6 +753,7 @@ var Tasks = (function () {
   // alles Geuebte.
   var BOSS_GRAF = [
     {
+      typ: 'schnittGerade', abc: [1, -1, -2],
       thema: 'an',
       frage: 'Bestimme die x-Koordinaten der Schnittpunkte der Parabel y = x\u00b2 \u2212 1 mit der Geraden y = x + 1. Gib x1 < x2 an.',
       felder: [{ key: 'x1', label: 'x1' }, { key: 'x2', label: 'x2' }],
@@ -739,6 +762,7 @@ var Tasks = (function () {
       hinweis: 'Setze gleich: x\u00b2 \u2212 1 = x + 1, bringe alles auf eine Seite und löse.'
     },
     {
+      typ: 'wurfparabel', d: 3,
       thema: 'an',
       frage: 'Ein Ball fliegt auf der Bahn y = \u22120,5(x \u2212 3)\u00b2 + 4,5 (Angaben in m). Gib die Wurfweite in m an.',
       felder: [{ key: 'x', label: 'x' }],
@@ -747,6 +771,7 @@ var Tasks = (function () {
       hinweis: 'Setze y = 0. Eine Nullstelle ist der Start bei x = 0, die andere die Landestelle.'
     },
     {
+      typ: 'extremwert',
       thema: 'an',
       frage: '24 m Zaun ringsum um ein rechteckiges Beet: Gib die Seite x (in m) für die größte Fläche und diese Fläche A (in m²) an.',
       felder: [{ key: 'x', label: 'x' }, { key: 'A', label: 'A' }],
@@ -755,6 +780,7 @@ var Tasks = (function () {
       hinweis: 'Die zweite Seite ist 12 \u2212 x. Das größte Rechteck ist das Quadrat: x = 24 : 4.'
     },
     {
+      typ: 'anzahlLoesungen',
       thema: 'an',
       frage: 'Wie viele gemeinsame Punkte haben die Parabel y = x\u00b2 und die Gerade y = 2x \u2212 1?',
       auswahl: ['zwei gemeinsame Punkte', 'genau ein gemeinsamer Punkt', 'kein gemeinsamer Punkt'],
