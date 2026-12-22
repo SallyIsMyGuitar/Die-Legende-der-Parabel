@@ -24,7 +24,41 @@
   }
 
   // --- Spielstand: Fortschritt sammeln, speichern und laden ----------------
-  var stats = { right: 0, wrong: 0 };   // Fehlerstatistik (fuer Abspann/Code)
+  // Fehlerstatistik (fuer Abspann, Merkbuch und Code): alle Antworten, dazu
+  // Aufgaben (tasks) und davon im ersten Versuch richtige (first) sowie
+  // je Thema [richtig, falsch] (Kuerzel siehe Tasks.THEMEN)
+  var stats = { right: 0, wrong: 0, first: 0, tasks: 0, themen: {} };
+
+  // Eine Antwort zaehlen; attempt = wievielter Versuch an dieser Aufgabe
+  function countAnswer(thema, solved, attempt) {
+    if (solved) stats.right++; else stats.wrong++;
+    if (attempt === 1) {
+      stats.tasks++;
+      if (solved) stats.first++;
+    }
+    var t = stats.themen[thema] || (stats.themen[thema] = [0, 0]);
+    t[solved ? 0 : 1]++;
+  }
+
+  // Statistik aus einem Spielstand; aeltere Staende kennen nur right/wrong
+  function loadStats(s) {
+    var themen = {};
+    Tasks.THEMEN.forEach(function (th) {
+      var v = s.themen && s.themen[th.id];
+      if (Array.isArray(v)) themen[th.id] = [v[0] || 0, v[1] || 0];
+    });
+    return { right: s.right || 0, wrong: s.wrong || 0, first: s.first || 0, tasks: s.tasks || 0, themen: themen };
+  }
+
+  // Zeilen fuer das Merkbuch, nur Themen mit mindestens einer Antwort
+  function themenLines() {
+    var lines = [];
+    Tasks.THEMEN.forEach(function (th) {
+      var v = stats.themen[th.id];
+      if (v) lines.push('· ' + th.name + ': ' + v[0] + ' richtig, ' + v[1] + ' falsch');
+    });
+    return lines;
+  }
   var finaleDone = false;               // Endboss Graf Gerade besiegt
   var abspannDone = false;              // Abspann war schon zu Ende gesehen
 
@@ -37,6 +71,33 @@
     var st = {};
     Boss.each(function (room, inst) { st[room] = inst.isDefeated(); });
     return st;
+  }
+
+  // Angefangene Bosskaempfe: Raum -> schon richtig beantwortete Aufgaben
+  function bossStand() {
+    var st = {};
+    Boss.each(function (room, inst) {
+      if (!inst.isDefeated() && inst.index() > 0) st[room] = inst.index();
+    });
+    return st;
+  }
+
+  // Fehlversuche an Gegnern ('raum:nr'), Bossen ('boss:raum:nr') und Truhen
+  // ('truhe:raum') in einer Liste
+  function collectAttempts() {
+    var map = Enemies.getAttempts();
+    Object.keys(bossAttempts).forEach(function (k) { map['boss:' + k] = bossAttempts[k]; });
+    Object.keys(chestAttempts).forEach(function (k) {
+      if (chestAttempts[k] > 0 && !chestDone[k]) map['truhe:' + k] = chestAttempts[k];
+    });
+    return map;
+  }
+  function applyAttempts(map) {
+    Enemies.setAttempts(map);
+    Object.keys(map || {}).forEach(function (k) {
+      if (k.indexOf('boss:') === 0) bossAttempts[k.slice(5)] = map[k];
+      else if (k.indexOf('truhe:') === 0) chestAttempts[k.slice(6)] = map[k];
+    });
   }
 
   function collectState() {
@@ -66,7 +127,10 @@
       dietl: dietlRewards,
       stats: stats,
       abspann: abspannDone,
-      repeats: Enemies.getRepeats()
+      repeats: Enemies.getRepeats(),
+      samen: Enemies.getSamen(),       // eigene Zahlen je Spielstand
+      bossStand: bossStand(),
+      versuche: collectAttempts()
     };
   }
 
@@ -118,6 +182,13 @@
     Object.keys(bossesSt).forEach(function (k) {
       if (bossesSt[k] && Boss.of(k)) Boss.of(k).setDefeated();
     });
+    // angefangene Bosskaempfe gehen bei der naechsten offenen Aufgabe weiter
+    Object.keys(st.bossStand || {}).forEach(function (k) {
+      if (Boss.of(k)) Boss.of(k).setIndex(st.bossStand[k]);
+    });
+    applyAttempts(st.versuche);
+    // aeltere Staende ohne Samen behalten den zufaelligen Wert vom Laden
+    if (st.samen !== undefined) Enemies.setSamen(st.samen);
     if (bossesSt.dboss) World.openRockGate('ost');
     if (st.raetsel) Raetsel.setSolved();
     if (st.spiegel) Spiegel.setSolved();
@@ -140,7 +211,7 @@
       : ((st.bossIntro || st.boss) ? { dboss: true } : {});
     wappens = st.wappen || 0;
     if (st.spaeth) { spaethDone = true; placeSpaethNpc(); }
-    if (st.stats) stats = { right: st.stats.right || 0, wrong: st.stats.wrong || 0 };
+    if (st.stats) stats = loadStats(st.stats);
     dietlRewards = st.dietl || 0;   // aeltere Staende: noch keine Belohnung
     abspannDone = !!st.abspann;      // aeltere Staende: Abspann noch nicht gesehen
     Enemies.setRepeats(st.repeats);   // Wiederholungszaehler je Dungeon-Raum
@@ -163,10 +234,11 @@
     });
     Merkbuch.setStand(function () {
       return [
-        'Richtig: ' + stats.right + '   Falsch: ' + stats.wrong,
+        'Richtig: ' + stats.right + '   Falsch: ' + stats.wrong
+      ].concat(themenLines(), [
         'Wappen: ' + wappens + ' von 5',
-        'Mit A hier den Spielstand-Code zeigen.'
-      ];
+        'Mit ' + Input.key('a') + ' hier den Spielstand-Code zeigen.'
+      ]);
     }, function () {
       CodePanel.open(collectState(), importOk);
     });
@@ -513,13 +585,13 @@
     var akey = room + ':' + boss.index();
     var attemptNow = bossAttempts[akey] || 1;
     TaskUi.openFixed(task, function (solved, errors) {
-      if (solved) stats.right++; else stats.wrong++;
-      saveGame();   // Statistik sofort sichern (der Sieg speichert unten nochmals)
+      countAnswer(def.thema, solved, attemptNow);
       if (solved) {
         delete bossAttempts[akey];
         Ton.play('treffer');
         shake = 0.3;
         if (boss.damage() > 0) {
+          saveGame();   // Statistik und Boss-Herzen sofort sichern
           // naechste feste Aufgabe nach kurzem Durchatmen
           run([{ dur: 0.5 }, { dur: 0, end: function () { startBossTask(); } }]);
         } else {
@@ -540,6 +612,7 @@
         }
       } else {
         bossAttempts[akey] = attemptNow + 1;   // gleiche Aufgabe kommt wieder
+        saveGame();
         hurt({ x: boss.def.x, y: boss.def.y });   // Rueckstoss vom Boss weg
       }
     }, { boss: true, attempt: attemptNow });
@@ -620,7 +693,7 @@
     var attempt = Enemies.attemptOf(enemy);
     TaskUi.open(Enemies.typeIdOf(enemy), Enemies.seedOf(enemy), function (solved, errors, joker) {
       if (solved) {
-        if (!joker) stats.right++;
+        if (!joker) countAnswer(Tasks.themaOf(Enemies.typeIdOf(enemy)), true, attempt);
         // Herz-Drop nur bei richtiger Antwort im ersten Versuch, nie mit Schwert
         Enemies.defeat(enemy, !joker && attempt === 1);
         Ton.play(joker ? 'zerbrechen' : 'besiegt');
@@ -636,7 +709,7 @@
           ]);
         }
       } else {
-        stats.wrong++;
+        countAnswer(Tasks.themaOf(Enemies.typeIdOf(enemy)), false, attempt);
         saveGame();   // Fehlerstatistik sofort sichern
         hurt(enemy);
       }
@@ -670,15 +743,17 @@
       return;
     }
     chestAttempts[screen] = (chestAttempts[screen] || 0) + 1;
+    var attempt = chestAttempts[screen];
+    var typ = CHEST_TYPE[screen] || 'verschiebung';
     // Plus-Raetsel zum Thema des jeweiligen Weges (Aufgabentyp je Bildschirm)
-    TaskUi.open(CHEST_TYPE[screen] || 'verschiebung', Math.floor(Date.now() / 1000) % 100000, function (solved, errors) {
+    TaskUi.open(typ, Math.floor(Date.now() / 1000) % 100000, function (solved, errors) {
       var pos = World.chestPos();
       if (!solved) {
         if (errors === 0) chestAttempts[screen]--;   // mit B abgebrochen: zaehlt nicht
-        else { stats.wrong++; saveGame(); hurt(pos); }            // falsch: Herz weg wie im Kampf
+        else { countAnswer(Tasks.themaOf(typ), false, attempt); saveGame(); hurt(pos); }            // falsch: Herz weg wie im Kampf
         return;                                       // Truhe bleibt, spaeter neuer Versuch
       }
-      stats.right++;
+      countAnswer(Tasks.themaOf(typ), true, attempt);
       chestDone[screen] = true;
       // Aufgabe ist zu: Deckel klappt auf, Schwert steigt auf, dann der Text
       run([
@@ -698,7 +773,7 @@
           ]);
         } }
       ]);
-    }, 'R\u00e4tsel der Truhe:', { abortable: true, attempt: chestAttempts[screen] });
+    }, 'R\u00e4tsel der Truhe:', { abortable: true, attempt: attempt });
   }
 
   // --- Herr Dietl im Versteck: Frage zur Spielwelt, Belohnung Herz/Schwert ---
@@ -1327,8 +1402,7 @@
       Input.setDpadVisible(false);
       Input.setLabels(aact.a, aact.b);
       drawScene(now);
-      Abspann.draw(Render, now);
-      drawKeyHints(Render, aact);
+      Abspann.draw(Render, now);   // nennt die Tasten selbst in der Fusszeile
       Input.clearPressed();
       requestAnimationFrame(loop);
       return;

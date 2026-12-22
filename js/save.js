@@ -94,6 +94,8 @@ var Save = (function () {
       if (screenOk && !screenOk(r.screen, r.x, r.y)) return false;
     }
     if (!isObj(st.stats) || !isObj(st.bosses) || !isObj(st.chests) || !isObj(st.repeats)) return false;
+    if (!isObj(st.versuche) || !isObj(st.bossStand)) return false;
+    if (st.samen !== undefined && !isNum(st.samen)) return false;
     if (st.bossIntro !== undefined && typeof st.bossIntro !== 'boolean' && !isObj(st.bossIntro)) return false;
     if (st.defeated !== undefined && !Array.isArray(st.defeated)) return false;
     if (st.wappen !== undefined && !isNum(st.wappen)) return false;
@@ -113,8 +115,25 @@ var Save = (function () {
       for (var k in o) if (o.hasOwnProperty(k) && typeof o[k] !== 'boolean') return false;
       return true;
     }
+    function countsOf(o, max) {
+      if (o === undefined) return true;
+      for (var k in o) if (o.hasOwnProperty(k) && !isCount(o[k], max)) return false;
+      return true;
+    }
     if (!isCount(st.wappen, 5) || !isCount(st.dietl, 99)) return false;
     if (st.stats && (!isCount(st.stats.right, 99999) || !isCount(st.stats.wrong, 99999))) return false;
+    if (st.stats && (!isCount(st.stats.first, 99999) || !isCount(st.stats.tasks, 99999))) return false;
+    if (st.stats && (st.stats.first || 0) > (st.stats.tasks || 0)) return false;
+    if (!isCount(st.samen, 999999) || !countsOf(st.bossStand, 9) || !countsOf(st.versuche, 9999)) return false;
+    if (st.stats && st.stats.themen !== undefined) {
+      var th = st.stats.themen;
+      if (!th || typeof th !== 'object') return false;
+      for (var tk in th) {
+        if (!th.hasOwnProperty(tk)) continue;
+        if (!Array.isArray(th[tk]) || th[tk].length !== 2 ||
+            !isCount(th[tk][0], 99999) || !isCount(th[tk][1], 99999)) return false;
+      }
+    }
     if (st.defeated && st.defeated.some(function (d) { return typeof d !== 'string'; })) return false;
     if (st.repeats) {
       for (var rk in st.repeats) if (st.repeats.hasOwnProperty(rk) && !isCount(st.repeats[rk], 9999)) return false;

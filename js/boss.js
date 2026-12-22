@@ -43,6 +43,8 @@ var Boss = (function () {
       isDefeated: function () { return defeated; },
       // Startzeit der Besiegt-Animation (fuer die Zeichnung der Instanz)
       dieStart: function () { return dieT; },
+      // Spielstand laden: n Aufgaben dieses Bosses sind schon richtig beantwortet
+      setIndex: function (n) { if (!defeated && n > 0 && n < def.maxHp) hp = def.maxHp - n; },
       // Spielstand laden: Boss ist schon besiegt (ohne Animation)
       setDefeated: function () { hp = 0; defeated = true; fighting = false; dieT = 0; },
 
