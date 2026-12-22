@@ -27,6 +27,7 @@ var Boss = (function () {
   function create(def) {
     var hp = def.maxHp;
     var defeated = false;
+    var revanche = false;    // Schattenbild im Wiederholungsmodus (defeated bleibt true)
     var fighting = false;
     var dieT = 0;            // Startzeit der Besiegt-Animation
 
@@ -38,15 +39,21 @@ var Boss = (function () {
       damage: function () { hp = Math.max(0, hp - 1); fighting = hp > 0; return hp; },
       // Wievielte Aufgabe ist dran (0 bis maxHp - 1)
       index: function () { return def.maxHp - hp; },
-      die: function () { fighting = false; defeated = true; dieT = performance.now(); },
+      die: function () { fighting = false; revanche = false; defeated = true; dieT = performance.now(); },
       isFighting: function () { return fighting; },
+      // Schon einmal besiegt? (Tore, Raum und Geschichte haengen daran)
       isDefeated: function () { return defeated; },
+      // Steht der Boss gerade zum Kampf bereit (erster Kampf oder Revanche)?
+      isActive: function () { return !defeated || revanche; },
+      isRevanche: function () { return revanche; },
+      // Wiederholung: ein Schattenbild mit vollen Herzen erscheint
+      startRevanche: function () { revanche = true; hp = def.maxHp; fighting = false; },
       // Startzeit der Besiegt-Animation (fuer die Zeichnung der Instanz)
       dieStart: function () { return dieT; },
       // Spielstand laden: n Aufgaben dieses Bosses sind schon richtig beantwortet
-      setIndex: function (n) { if (!defeated && n > 0 && n < def.maxHp) hp = def.maxHp - n; },
+      setIndex: function (n) { if (inst.isActive() && n > 0 && n < def.maxHp) hp = def.maxHp - n; },
       // Spielstand laden: Boss ist schon besiegt (ohne Animation)
-      setDefeated: function () { hp = 0; defeated = true; fighting = false; dieT = 0; },
+      setDefeated: function () { hp = 0; defeated = true; revanche = false; fighting = false; dieT = 0; },
 
       // Herzleiste unter dem Boss (Position aus def.hearts)
       drawHearts: function (r, alpha) {
@@ -60,11 +67,11 @@ var Boss = (function () {
 
       // Alles zusammen: lebend, im Kampf mit Herzen, oder beim Zerfallen
       draw: function (r, now) {
-        if (defeated) {
+        if (!inst.isActive()) {
           if (now - dieT < 1500) def.drawDying(r, def, inst, now);
           return;
         }
-        def.drawLiving(r, def, inst, now, undefined);
+        def.drawLiving(r, def, inst, now, revanche ? 0.7 : undefined);
         inst.drawHearts(r);
       }
     };

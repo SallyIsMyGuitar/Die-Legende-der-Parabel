@@ -798,5 +798,23 @@ var Tasks = (function () {
     return (BOSS_FEST[room] || []).slice();
   }
 
-  return { TYPES: TYPES, THEMEN: THEMEN, themaOf: themaOf, make: make, fmt: fmt, spfText: spfText, bossTasks: bossTasks };
+  // Revanche im Wiederholungsmodus: gleiche Themen wie beim ersten Kampf, aber
+  // mit neuen Zahlen aus den Vorlagen
+  var REVANCHE = {
+    dboss: ['scheitelAblesen', 'aBestimmen', 'spfAufstellen'],
+    lboss: ['wertemengeAuswahl', 'spfAusSP', 'spfAufstellen'],
+    wboss: ['scheitelAllgemein', 'aBestimmen', 'umformen'],
+    sboss: ['diskriminante', 'anzahlLoesungen', 'loesungsformel'],
+    aula: ['schnittGerade', 'wurfparabel', 'extremwert', 'anzahlLoesungen']
+  };
+  function revancheTask(room, index, seed) {
+    var typ = REVANCHE[room][index];
+    // eigener Zahlenbereich je Boss, Aufgabe (100 Versuche) und Spielstand
+    var nr = Object.keys(REVANCHE).indexOf(room) * 4 + index;
+    var task = make(typ, seed + 5000 + nr * 100);
+    task.thema = themaOf(typ);
+    return task;
+  }
+
+  return { REVANCHE: REVANCHE, revancheTask: revancheTask, TYPES: TYPES, THEMEN: THEMEN, themaOf: themaOf, make: make, fmt: fmt, spfText: spfText, bossTasks: bossTasks };
 })();

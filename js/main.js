@@ -77,8 +77,15 @@
   function bossStand() {
     var st = {};
     Boss.each(function (room, inst) {
-      if (!inst.isDefeated() && inst.index() > 0) st[room] = inst.index();
+      if (inst.isActive() && inst.index() > 0) st[room] = inst.index();
     });
+    return st;
+  }
+
+  // Offene Revanchen (Schattenbilder der Bosse im Wiederholungsmodus)
+  function openRevanchen() {
+    var st = {};
+    Boss.each(function (room, inst) { if (inst.isRevanche()) st[room] = true; });
     return st;
   }
 
@@ -130,6 +137,7 @@
       repeats: Enemies.getRepeats(),
       samen: Enemies.getSamen(),       // eigene Zahlen je Spielstand
       bossStand: bossStand(),
+      revanche: openRevanchen(),
       versuche: collectAttempts()
     };
   }
@@ -181,6 +189,9 @@
     var bossesSt = st.bosses || (st.boss ? { dboss: true } : {});   // alte Staende nur mit 'boss'
     Object.keys(bossesSt).forEach(function (k) {
       if (bossesSt[k] && Boss.of(k)) Boss.of(k).setDefeated();
+    });
+    Object.keys(st.revanche || {}).forEach(function (k) {
+      if (st.revanche[k] && Boss.of(k) && Boss.of(k).isDefeated()) Boss.of(k).startRevanche();
     });
     // angefangene Bosskaempfe gehen bei der naechsten offenen Aufgabe weiter
     Object.keys(st.bossStand || {}).forEach(function (k) {
@@ -539,7 +550,7 @@
     if (teachersPlaced) return;
     teachersPlaced = true;
     World.addNpc('start', {
-      x: 10 * 16, y: 10 * 16, baseFacing: 'down',
+      x: 13 * 16, y: 12 * 16, baseFacing: 'down',
       sprites: function () { return People.netzweber(); },
       talk: { name: 'Lehrerin', texts: [
         'Wir sind frei! Danke, dass du die Schule gerettet hast.',
@@ -564,12 +575,25 @@
     });
   }
 
+  // Revanche im Wiederholungsmodus (Texte vorlaeufig)
+  var REVANCHE_INTRO = 'Ich bin nur ein Schattenbild aus der Steintafel. Zeig mir, was du noch kannst \u2013 diesmal mit neuen Zahlen!';
+  var REVANCHE_SIEG = 'Das Schattenbild l\u00f6st sich auf. Die Revanche ist gewonnen!';
+  var revancheIntro = {};   // Raum -> Schattenbild hat sich schon vorgestellt
+
   function startBossTask() {
     var room = World.getScreen();            // Boss-Raum bestimmt den Boss
     var boss = Boss.of(room);
     var name = BOSSES[room].name;
     boss.startFight();
-    var def = Tasks.bossTasks(room)[boss.index()];
+    // Versuchszaehler je Boss und Aufgabe (Hinweis ab dem 2. Versuch an derselben Aufgabe)
+    var akey = room + ':' + boss.index();
+    var attemptNow = bossAttempts[akey] || 1;
+    var revanche = boss.isRevanche();
+    // Revanche: neue Zahlen je Durchlauf und Versuch, sonst die feste Aufgabe
+    var def = revanche
+      ? Tasks.revancheTask(room, boss.index(),
+          Enemies.getSamen() + (Enemies.getRepeats()[room] || 0) * 100000 + attemptNow)
+      : Tasks.bossTasks(room)[boss.index()];
     // Feste Aufgabe mit Kontext uebernehmen
     var task = {
       frage: BOSSES[room].kontext + ' ' + def.frage,
@@ -580,11 +604,9 @@
       hinweis: def.hinweis,
       typ: def.typ, S: def.S, P: def.P, abc: def.abc, d: def.d,   // fuer fehler.js
       graph: def.graph,
-      graphFix: def.graphFix
+      graphFix: def.graphFix,
+      arten: def.arten
     };
-    // Versuchszaehler je Boss und Aufgabe (Hinweis ab dem 2. Versuch an derselben Aufgabe)
-    var akey = room + ':' + boss.index();
-    var attemptNow = bossAttempts[akey] || 1;
     TaskUi.openFixed(task, function (solved, errors) {
       countAnswer(def.thema, solved, attemptNow);
       if (solved) {
@@ -593,11 +615,20 @@
         shake = 0.3;
         if (boss.damage() > 0) {
           saveGame();   // Statistik und Boss-Herzen sofort sichern
-          // naechste feste Aufgabe nach kurzem Durchatmen
+          // naechste Aufgabe nach kurzem Durchatmen
           run([{ dur: 0.5 }, { dur: 0, end: function () { startBossTask(); } }]);
         } else {
           boss.die();
           Ton.play('sieg');
+          if (revanche) {
+            // Wiederholung: kein neues Wappen, kein Siegel, kein Abspann
+            saveGame();
+            run([
+              { dur: 1.3 },
+              { dur: 0, end: function () { Dialog.open('', [REVANCHE_SIEG]); } }
+            ]);
+            return;
+          }
           wappens++;
           if (BOSSES[room].onWin && !BOSSES[room].deferWin) BOSSES[room].onWin();
           // nach dem Siegdialog: im Dorf zerbricht ein Siegel am Schultor
@@ -621,9 +652,10 @@
 
   // --- Wiederholungsmodus (Schritt 3) --------------------------------------
   // Nach dem Finale kann jeder Dungeon ueber die Steintafel am Eingang
-  // wiederholt werden: Die Gegner kehren mit neuen Zahlen zurueck (der
-  // Wiederholungszaehler zaehlt in den Samen), Bosse und Bodenraetsel
-  // bleiben, wie sie sind, und der erste Durchlauf samt Wappen bleibt erhalten.
+  // wiederholt werden, samt Revanche gegen den Boss: Die Gegner kehren mit
+  // neuen Zahlen zurueck (der Wiederholungszaehler zaehlt in den Samen),
+  // Bodenraetsel bleiben, wie sie sind, und der erste Durchlauf samt Wappen
+  // bleibt erhalten.
   var DUNGEONS = {
     hoehle: { name: 'H\u00f6hle der Parabeln', rooms: ['dhalle', 'dmittel', 'draetsel', 'dboss'] },
     turm: { name: 'Leuchtturm', rooms: ['leingang', 'lmitte', 'llinse', 'lraetsel', 'lboss'] },
@@ -662,11 +694,19 @@
     var D = DUNGEONS[key];
     D.rooms.forEach(function (rm) { Enemies.advanceRepeat(rm); });
     Enemies.clearScreens(D.rooms);
+    // Das Schattenbild des Bosses wartet im letzten Raum, wieder mit vollen Herzen
+    var bossRoom = D.rooms[D.rooms.length - 1];
+    Object.keys(bossAttempts).forEach(function (k) {
+      if (k.indexOf(bossRoom + ':') === 0) delete bossAttempts[k];
+    });
+    revancheIntro[bossRoom] = false;
+    Boss.of(bossRoom).startRevanche();
     saveGame();
     var durchlauf = (Enemies.getRepeats()[D.rooms[0]] || 0) + 1;
     Dialog.open('Steintafel', [
       'Wiederholung: ' + D.name + '. Durchlauf ' + durchlauf + '.',
-      'Die verzauberten Wesen kehren zur\u00fcck \u2013 mit neuen Zahlen. Deine Wappen und der erste Durchlauf bleiben erhalten.'
+      'Die verzauberten Wesen kehren zur\u00fcck \u2013 mit neuen Zahlen. Im letzten Raum wartet ein Schattenbild zur Revanche.',
+      'Deine Wappen und der erste Durchlauf bleiben erhalten.'
     ]);
   }
 
@@ -1478,9 +1518,13 @@
       // Boss im aktuellen Raum: Beruehrung startet die feste Aufgabenreihe
       var bossHere = BOSSES[World.getScreen()] ? World.getScreen() : null;
       var bossInst = bossHere ? Boss.of(bossHere) : null;
-      if (bossInst && !bossInst.isDefeated() && !Player.isBlinking() &&
+      if (bossInst && bossInst.isActive() && !Player.isBlinking() &&
           Math.abs(Player.getX() + 8 - bossInst.def.cx) < 15 && Math.abs(Player.getY() + 8 - bossInst.def.cy) < 15) {
-        if (!bossIntroDone[bossHere]) {
+        if (bossInst.isRevanche() && !revancheIntro[bossHere]) {
+          revancheIntro[bossHere] = true;
+          Player.setPosition(Player.getX(), Player.getY());
+          Dialog.open('Schattenbild', [REVANCHE_INTRO]);
+        } else if (!bossIntroDone[bossHere]) {
           // erst stellt sich der Wächter vor, danach (noch in Berührung) die Aufgabe
           bossIntroDone[bossHere] = true;
           Player.setPosition(Player.getX(), Player.getY());

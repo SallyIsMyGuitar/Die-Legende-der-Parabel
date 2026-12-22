@@ -94,7 +94,7 @@ var Save = (function () {
       if (screenOk && !screenOk(r.screen, r.x, r.y)) return false;
     }
     if (!isObj(st.stats) || !isObj(st.bosses) || !isObj(st.chests) || !isObj(st.repeats)) return false;
-    if (!isObj(st.versuche) || !isObj(st.bossStand)) return false;
+    if (!isObj(st.revanche) || !isObj(st.versuche) || !isObj(st.bossStand)) return false;
     if (st.samen !== undefined && !isNum(st.samen)) return false;
     if (st.bossIntro !== undefined && typeof st.bossIntro !== 'boolean' && !isObj(st.bossIntro)) return false;
     if (st.defeated !== undefined && !Array.isArray(st.defeated)) return false;
@@ -141,7 +141,7 @@ var Save = (function () {
     var flags = ['chest', 'sword', 'boss', 'raetsel', 'spiegel', 'linse', 'schaltwarte', 'schaltwarte1',
       'platten', 'leuchtturm', 'sandsturm', 'schultor', 'finale', 'spaeth', 'abspann'];
     for (var i = 0; i < flags.length; i++) if (!isFlag(st[flags[i]])) return false;
-    if (!flagsOf(st.bosses) || !flagsOf(st.chests)) return false;
+    if (!flagsOf(st.bosses) || !flagsOf(st.chests) || !flagsOf(st.revanche)) return false;
     // Fortschritt muss zusammenpassen: Finale nur mit offenem Schultor,
     // Abspann nur nach dem Finale, nie mehr Wappen als besiegte Bosse
     if (st.finale && !st.schultor) return false;
