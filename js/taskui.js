@@ -76,11 +76,12 @@ var TaskUi = (function () {
   }
 
   // --- Graph-Modus: Parabel mit Plus/Minus-Tasten einstellen ---------------
-  // y = 76: Platz für zwei Fragezeilen plus die Zeile mit der Live-Formel
-  // (bei y = 66 verdeckte das Koordinatensystem die Formel)
-  var GRAPH = { x: 14, y: 76, w: 148, h: 68, sx: 16, sy: 6 };
-  var GRAPH_TEXT_Y = 162;   // Hinweis bzw. Lösung unter dem Koordinatensystem und der OK-Taste
-  var BTN = { w: 18, h: 14 };   // Größe der Plus/Minus-Tasten
+  // y = 76: Platz für zwei Fragezeilen plus die Zeile mit der Live-Formel.
+  // Beide Achsen haben dieselbe Einheit (10 Pixel), damit die Parabel ihre
+  // richtige Form hat; sichtbar sind x von -7 bis 7 und y von -5 bis 5.
+  var GRAPH = { x: 14, y: 76, w: 148, h: 108, sx: 10, sy: 10 };
+  var GRAPH_TEXT_Y = 187;   // Hinweis bzw. Lösung unter dem Koordinatensystem und der OK-Taste
+  var BTN = { w: 18, h: 18 };   // Größe der Plus/Minus-Tasten
 
   // Tasten neben dem Koordinatensystem: eine Zeile je einstellbarem Parameter
   function graphBtnRect(row, plus) {
@@ -92,7 +93,7 @@ var TaskUi = (function () {
   }
 
   function okRect() {
-    return { x: 170, y: GRAPH.y + 64, w: 70, h: 16 };
+    return { x: 170, y: GRAPH.y + 86, w: 70, h: 20 };
   }
 
   // --- Auswahl-Modus: Option A bis D waehlen -------------------------------
@@ -550,7 +551,7 @@ var TaskUi = (function () {
           Font.draw(ctx, ghl[gh], BOX.x + 10, GRAPH_TEXT_Y + gh * Font.LINE, '#f0c040');
         }
       }
-      if (phase === 'solution') drawSolution(ctx, GRAPH_TEXT_Y, 3);
+      if (phase === 'solution') drawGraphSolution(ctx);
       var gka = Input.key('a'), gkb = Input.key('b');
       var gfuss = onResult ? gka + '/OK: pr\u00fcfen' : gka + '/OK: pr\u00fcfen  ' + gkb + ': abbrechen';
       // Hinweis nur, wo das Schwert wirkt (nicht bei Truhe und Boss)
@@ -621,6 +622,26 @@ var TaskUi = (function () {
     Font.draw(ctx, fuss, BOX.x + 10, BOX.y + BOX.h - 12, '#8a8496');
   }
 
+  // Beschriftung der Achsen: jede zweite Zahl, damit nichts überlappt
+  function drawScale(r, ctx, cx, cy) {
+    var col = '#a8a2b4';
+    for (var x = -6; x <= 6; x += 2) {
+      if (x === 0) continue;
+      r.px(cx + x * GRAPH.sx, cy - 1, 1, 3, col);
+      var tx = Tasks.fmt(x);
+      // Zahl unter dem Strich, das Minuszeichen ragt nach links heraus
+      Font.draw(ctx, tx, cx + x * GRAPH.sx + 3 - Font.width(tx), cy + 3, col);
+    }
+    for (var y = -4; y <= 4; y += 2) {
+      if (y === 0) continue;
+      r.px(cx - 1, cy - y * GRAPH.sy, 3, 1, col);
+      var ty = Tasks.fmt(y);
+      Font.draw(ctx, ty, cx - 3 - Font.width(ty), cy - y * GRAPH.sy - 3, col);
+    }
+    Font.draw(ctx, 'x', GRAPH.x + GRAPH.w - 8, cy - 10, col);
+    Font.draw(ctx, 'y', cx + 4, GRAPH.y + 2, col);
+  }
+
   // Koordinatensystem mit live gezeichneter Parabel und S/P-Marken
   // S ist ein kleines Quadrat, P ein Kreuz (Form statt nur Farbe)
   function drawGraph(r, ctx) {
@@ -634,14 +655,16 @@ var TaskUi = (function () {
     r.px(GRAPH.x + GRAPH.w - 1, GRAPH.y, 1, GRAPH.h, '#efe4c4');
 
     // Gitter (1 Einheit) und Achsen
-    for (var g = -4; g <= 4; g++) {
+    for (var g = -7; g <= 7; g++) {
       r.px(cx + g * GRAPH.sx, GRAPH.y + 1, 1, GRAPH.h - 2, '#221e30');
     }
-    for (var h = -4; h <= 4; h++) {
+    for (var h = -5; h <= 5; h++) {
       r.px(GRAPH.x + 1, cy + h * GRAPH.sy, GRAPH.w - 2, 1, '#221e30');
     }
     r.px(cx, GRAPH.y + 1, 1, GRAPH.h - 2, '#8a8496');
     r.px(GRAPH.x + 1, cy, GRAPH.w - 2, 1, '#8a8496');
+
+    drawScale(r, ctx, cx, cy);
 
     // Parabel aus der aktuellen Einstellung, auf das Panel begrenzt
     var a = graphVals.a;
@@ -700,10 +723,10 @@ var TaskUi = (function () {
       frame(r, minus, ramen, sel ? 2 : 1);
       r.px(plus.x, plus.y, plus.w, plus.h, farbe);
       frame(r, plus, ramen, sel ? 2 : 1);
-      Font.draw(ctx, '-', minus.x + Math.floor((minus.w - Font.width('-')) / 2), minus.y + 4, '#f6f0e2');
-      Font.draw(ctx, '+', plus.x + Math.floor((plus.w - Font.width('+')) / 2), plus.y + 4, '#f6f0e2');
+      Font.draw(ctx, '-', minus.x + Math.floor((minus.w - Font.width('-')) / 2), minus.y + 6, '#f6f0e2');
+      Font.draw(ctx, '+', plus.x + Math.floor((plus.w - Font.width('+')) / 2), plus.y + 6, '#f6f0e2');
       var wert = key + '=' + Tasks.fmt(graphVals[key]);
-      Font.draw(ctx, wert, 190 + Math.floor((30 - Font.width(wert)) / 2), minus.y + 4, sel ? '#f0c040' : '#f6f0e2');
+      Font.draw(ctx, wert, 190 + Math.floor((30 - Font.width(wert)) / 2), minus.y + 6, sel ? '#f0c040' : '#f6f0e2');
     }
 
     // OK-Taste
@@ -713,10 +736,17 @@ var TaskUi = (function () {
     r.px(ok.x, ok.y + ok.h - 1, ok.w, 1, '#efe4c4');
     r.px(ok.x, ok.y, 1, ok.h, '#efe4c4');
     r.px(ok.x + ok.w - 1, ok.y, 1, ok.h, '#efe4c4');
-    Font.draw(ctx, 'OK', ok.x + Math.floor((ok.w - Font.width('OK')) / 2), ok.y + 5, '#f6f0e2');
+    Font.draw(ctx, 'OK', ok.x + Math.floor((ok.w - Font.width('OK')) / 2), ok.y + 7, '#f6f0e2');
   }
 
   // Lösung mit Titel, Text umgebrochen auf höchstens maxLines Zeilen
+  // Im Graph-Modus steht die Lösung einzeilig unter dem Koordinatensystem
+  function drawGraphSolution(ctx) {
+    var kopf = 'L\u00f6sung: ';
+    Font.draw(ctx, kopf, BOX.x + 10, GRAPH_TEXT_Y, TITLE_RED);
+    Font.draw(ctx, task.loesungstext, BOX.x + 10 + Font.width(kopf) + 3, GRAPH_TEXT_Y, '#f6f0e2');
+  }
+
   function drawSolution(ctx, y, maxLines) {
     Font.draw(ctx, 'L\u00f6sung:', BOX.x + 10, y, TITLE_RED);
     var sl = Font.wrap(task.loesungstext, BOX.w - 20);
